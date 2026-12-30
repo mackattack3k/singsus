@@ -4,43 +4,47 @@
  * From aaayd's Homebrew and Android Auto+, where it runs in cars. The sequence follows sls13n's sensus-sdk.
  *
  * Built with ihu/toolchain.py and no Qt headers, so the object that receives Qt signals has its meta-object written out by hand
- * below (what moc would generate for a class with four slots). */
+ * below (what moc would generate for a class with six slots). */
 #include "view.h"
 
 /* ---- meta-object of Shell ------------------------------------------------ */
 
 static const struct {
-  QByteArrayData data[6];
-  char chars[41];
+  QByteArrayData data[8];
+  char chars[51];
 } shell_strings = {
   { /* offset = where the text starts, counted from its own entry */
-    { -1, 5, 0, 6 * 16 - 0 * 16 + 0 },       /* 0 "Shell" */
-    { -1, 6, 0, 6 * 16 - 1 * 16 + 6 },       /* 1 "onWill" */
-    { -1, 0, 0, 6 * 16 - 2 * 16 + 13 },      /* 2 "" */
-    { -1, 5, 0, 6 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
-    { -1, 7, 0, 6 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
-    { -1, 6, 0, 6 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
+    { -1, 5, 0, 8 * 16 - 0 * 16 + 0 },      /* 0 "Shell" */
+    { -1, 6, 0, 8 * 16 - 1 * 16 + 6 },      /* 1 "onWill" */
+    { -1, 0, 0, 8 * 16 - 2 * 16 + 13 },      /* 2 "" */
+    { -1, 5, 0, 8 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
+    { -1, 7, 0, 8 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
+    { -1, 6, 0, 8 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
+    { -1, 6, 0, 8 * 16 - 6 * 16 + 35 },      /* 6 "onBack" */
+    { -1, 7, 0, 8 * 16 - 7 * 16 + 42 },      /* 7 "onForth" */
   },
-  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0"
+  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0onBack\0onForth\0"
 };
 
 static const unsigned shell_data[] = {
   7,        /* revision */
   0,        /* class name */
   0, 0,     /* class info */
-  4, 14,    /* methods: count, offset */
+  6, 14,    /* methods: count, offset */
   0, 0,     /* properties */
   0, 0,     /* enums */
   0, 0,     /* constructors */
   0,        /* flags */
   0,        /* signal count */
   /* slots: name, argc, parameters, tag, flags (public slot) */
-  1, 0, 34, 2, 0x0a,
-  3, 0, 35, 2, 0x0a,
-  4, 0, 36, 2, 0x0a,
-  5, 0, 37, 2, 0x0a,
+  1, 0, 44, 2, 0x0a,
+  3, 0, 45, 2, 0x0a,
+  4, 0, 46, 2, 0x0a,
+  5, 0, 47, 2, 0x0a,
+  6, 0, 48, 2, 0x0a,
+  7, 0, 49, 2, 0x0a,
   /* parameters: return type only (QMetaType::Void) */
-  43, 43, 43, 43,
+  43, 43, 43, 43, 43, 43, 
   0
 };
 
@@ -95,8 +99,8 @@ public:
     id = QObject::qt_metacall(c, id, a);
     if (id < 0) return id;
     if (c == QMetaObject::InvokeMetaMethod) {
-      if (id < 4) shell_static_metacall(this, c, id, a);
-      id -= 4;
+      if (id < 6) shell_static_metacall(this, c, id, a);
+      id -= 6;
     }
     return id;
   }
@@ -198,22 +202,24 @@ private:
   /* ten times a second */
   void onBeat()
   {
-    static playing p;
+    static playing p, a;
     static song s;
     static char before[1700], t[1700];
     permit_beat();                                     /* also while hidden: the lyrics may be on their way */
     if (!allowed) return;
-    watcher_tell(&p);
+    watcher_tell(0, &p); watcher_tell(1, &a);
     song_tell(&s);
-    static const char *const WATCH[] = { "looking", "NEventWatcher.exe is not running", "other software than IHU 3.2", "cannot be read", "ready" };
-    static const char *const FROM[] = { "", "CarPlay", "Senstream" };
-    static const char *const LYRICS[] = { "Play a song over CarPlay or in Senstream", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
+    static const char *const WATCH[] = { "looking", "not running", "other software than IHU 3.2", "cannot be read", "ready" };
+    static const char *const FROM[] = { "", "CarPlay", "Android Auto", "Senstream" };
+    static const char *const LYRICS[] = { "Play a song over CarPlay, Android Auto or in Senstream", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
     put("title", s.title); put("artist", s.artist);
     put("message", LYRICS[s.lyrics]);
     put("line0", s.line[0]); put("line1", s.line[1]); put("line2", s.line[2]); put("line3", s.line[3]);
-    fmt(t, sizeof t, "%s%s%d:%02d / %d:%02d", FROM[s.from], s.on ? "  " : "  paused  ", s.at / 60000, s.at / 1000 % 60, s.length / 60000, s.length / 1000 % 60);
+    int n = fmt(t, sizeof t, "%s%s%d:%02d", FROM[s.from], s.on ? "  " : "  paused  ", s.at / 60000, s.at / 1000 % 60);
+    if (s.length) fmt(t + n, sizeof t - n, " / %d:%02d", s.length / 60000, s.length / 1000 % 60);
+    else if (s.counted) fmt(t + n, sizeof t - n, " since it began");
     put("time", s.from ? t : "");
-    fmt(t, sizeof t, "CarPlay: %s, %u updates of the time", WATCH[p.watch], p.updates);
+    fmt(t, sizeof t, "CarPlay: %s, %u updates of the time. Android Auto: %s", WATCH[p.watch], p.updates, WATCH[a.watch]);
     put("details", t);
     fmt(t, sizeof t, "%s|%d|%s|%s", s.title, s.lyrics, s.line[1], s.line[2]);
     if (!str_eq(t, before)) { str_copy(before, sizeof before, t); view->quickWindow()->update(); }
@@ -254,6 +260,8 @@ static void shell_static_metacall(QObject *o, QMetaObject::Call c, int id, void 
   else if (id == 1) s->onDid();
   else if (id == 2) s->onFrame();
   else if (id == 3) s->onFull();
+  else if (id == 4) song_shift(-1);
+  else if (id == 5) song_shift(1);
 }
 
 static bool link_signal(QObject *sender, const char *signal, QObject *receiver, const char *slot, const char *what, Qt::ConnectionType how = Qt::AutoConnection)
@@ -309,7 +317,11 @@ Shell *shell_start(QQuickView *view)
 void shell_qml_loaded(Shell *shell)
 {
   QObject *root = reinterpret_cast<QObject *>(shell->view->rootObject());
-  if (root) link_signal(root, "2full()", shell, "1onFull()", "full");
+  if (root) {
+    link_signal(root, "2full()", shell, "1onFull()", "full");
+    link_signal(root, "2back()", shell, "1onBack()", "back");
+    link_signal(root, "2forth()", shell, "1onForth()", "forth");
+  }
   else LOG("[view] the QML did not load");
   shell->start();
 }

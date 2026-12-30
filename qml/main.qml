@@ -21,6 +21,8 @@ Item {
     property string line2: ""
     property string line3: ""
     signal full()
+    signal back()                                 // the lyrics are ahead: a line back
+    signal forth()
 
     Rectangle {
         x: plane.safeX; y: plane.safeY; width: plane.safeWidth; height: plane.safeHeight
@@ -48,6 +50,19 @@ Item {
 
             Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; text: plane.time; color: "#8fd0ff"; font.pixelSize: plane.small ? 20 : 26 }
             Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 56; visible: !plane.small; text: plane.details; color: "#565c6b"; font.pixelSize: 18 }
+        }
+        Row {
+            anchors.right: parent.right; anchors.rightMargin: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
+            spacing: 16
+            visible: !plane.small && plane.message == ""
+            Repeater {
+                model: 2
+                Rectangle {
+                    width: 116; height: 92; radius: 16; color: press.pressed ? "#3a4152" : "#1c212c"
+                    Text { anchors.centerIn: parent; text: index ? "+1" : "\u22121"; color: "#c8ccd6"; font.pixelSize: 34 }
+                    MouseArea { id: press; anchors.fill: parent; onClicked: index ? plane.forth() : plane.back() }
+                }
+            }
         }
         MouseArea { anchors.fill: parent; enabled: plane.small == 1; onClicked: plane.full() }
     }

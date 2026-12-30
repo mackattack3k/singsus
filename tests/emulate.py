@@ -17,7 +17,7 @@ STUBS, HEAP, STACKS, STACK, BACK, NEVER = 0x70000000, 0x20000000, 0x60000000, 0x
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
 real_code = open(os.environ["WATCHER_CODE"], "rb").read() if "WATCHER_CODE" in os.environ else None
 shutil.rmtree(UNIT, ignore_errors=True)
-shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(STICK)
+shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(os.path.join(STICK, "radio"))
 
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
 uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
@@ -76,12 +76,24 @@ layout = (10, 56, 748, 300, 10, 56, 3)
 
 class Unit:                                              # NEventWatcher.exe
     code, state, texts, start, playing = real_code or bytes(64), bytearray(0x370), bytearray(0xEF6), 0, False
-    programs, reads = ["NK.EXE", "NEventWatcher.exe", "HMIManager.exe"], 0
+    programs, reads = ["NK.EXE", "NEventWatcher.exe", "HMIManager.exe", "AndroidAuto.exe", "Radio.exe"], 0
 
     @classmethod
     def song(cls, title, artist, length, elapsed):
         for i, t in ((1, title), (3, artist), (2, "Album")): b = t.encode() + b"\0"; cls.texts[i * 0x2FE:i * 0x2FE + len(b)] = b
         struct.pack_into("<III", cls.state, 0xC, length, elapsed, elapsed); struct.pack_into("<I", cls.state, 0x350, 1)
+
+
+auto_code = open(os.environ["AUTO_CODE"], "rb").read() if "AUTO_CODE" in os.environ else None
+
+
+class Auto:                                              # AndroidAuto.exe
+    on, memory = False, bytearray(4096)
+
+    @classmethod
+    def song(cls, state, *texts):                        # artist, title, album
+        cls.on = True; struct.pack_into("<I", cls.memory, 4, state)
+        for i, t in enumerate(texts): struct.pack_into("<I", cls.memory, 0x14 + 8 * i, 0x500100 + 0x200 * i); b = t.encode("utf-16le") + b"\0\0"; cls.memory[0x10C + 0x200 * i:0x10C + 0x200 * i + len(b)] = b
 
 
 class Net: names, rules = [], 0
@@ -202,7 +214,14 @@ def on_call(_uc, at, _s, _):
     elif n == "Process32First": Unit.at = 0; r = program(arg(1), 0)
     elif n == "Process32Next": Unit.at += 1; r = program(arg(1), Unit.at)
     elif n == "Toolhelp32ReadProcessMemory":
-        assert arg(0) == 0x1001, "another program is read"
+        who, at0, n0 = Unit.programs[arg(0) - 0x1000], arg(1), arg(3)
+        if who == "Radio.exe": r = int(0x1F1000 <= at0 < 0x1F5000); uc.mem_write(arg(2), b"radio" * 800 + bytes(96)) if r else 0; w32(arg(4), n0 * r); uc.reg_write(R[0], r); return
+        if who == "AndroidAuto.exe":
+            for a0, b in ((0x3BFC0, auto_code or bytes(64)), (0x1AB054, struct.pack("<I", 0x500000 if Auto.on else 0)), (0x500000, Auto.memory)):
+                if a0 <= at0 and at0 + n0 <= a0 + len(b): uc.mem_write(arg(2), bytes(b[at0 - a0:at0 - a0 + n0])); w32(arg(4), n0); r = 1
+            uc.reg_write(R[0], r); return
+        if who == "gone.exe": uc.reg_write(R[0], 0); return
+        assert who == "NEventWatcher.exe", "another program is read"
         if Unit.playing: struct.pack_into("<I", Unit.state, 0x10, int(now - Unit.start) // 1000 * 1000)
         for at0, b in ((0x2BD87C, Unit.code), (0x7A95C0, Unit.state), (0x7A9960, Unit.texts)):
             if at0 <= arg(1) and arg(1) + arg(3) <= at0 + len(b): uc.mem_write(arg(2), bytes(b[arg(1) - at0:arg(1) - at0 + arg(3)])); w32(arg(4), arg(3)); r = 1
@@ -290,11 +309,16 @@ else:
     check("the full screen is taken", (props["safeWidth"], props["safeHeight"], props["small"]) == (768, 1024, 0))
     Sen.tell(1, 50000); go(500); check("Senstream plays again: it goes back to it", props["title"] == "Från Senstream")
     go(3000); check("Senstream is gone: the phone's song is shown", props["title"] == "Sång på svenska")
-    Unit.programs.remove("NEventWatcher.exe")
+    Auto.song(2, "Bilbandet", "Vägen hem", "Skivan"); go(1000 if auto_code else 6000)
+    check("Android Auto: " + props["time"], (props["title"], props["time"]) == ("Vägen hem", "Android Auto  0:00 since it began") if auto_code else "other software" in props["details"])
+    slot("back()"); slot("forth()")
+    Unit.programs[1] = "gone.exe"
 go(6000)
-logs = os.listdir(STICK); log = open(os.path.join(STICK, logs[0]), encoding="latin-1").read() if logs else ""
+d = open(os.path.join(STICK, "radio", "radio1.bin"), "rb").read()
+check("the radio's memory is on the stick: %d pieces" % (len(d) // 4100), len(d) == 4 * 4100 and d[:4] == struct.pack("<I", 0x1F1000) and d[4:9] == b"radio")
+logs = [f for f in os.listdir(STICK) if f.endswith(".log")]; log = open(os.path.join(STICK, logs[0]), encoding="latin-1").read() if logs else ""
 check("the log is on the stick", "[watcher]" in log)
-check("no title is in it", "svenska" not in log and "Bandet" not in log and "gon" not in log.replace("Singalong", ""))
+check("no title is in it", "svenska" not in log and "Bandet" not in log and "Bilbandet" not in log and "gon" not in log.replace("Singalong", ""))
 check("no error is in it", "ERROR" not in log and "FAILED" not in log)
 print("not answered by the stand-ins:", ", ".join(sorted(x.split("@")[0] for x in strange)))
 sys.exit(wrong > 0)

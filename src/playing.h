@@ -31,6 +31,18 @@ typedef struct {
 } playing;
 
 typedef int (*read_fn)(u32 at, void *to, u32 n);       /* from the memory of NEventWatcher.exe; 0: it failed */
+/* Places in AndroidAuto.exe of the same software, also loaded at 0x10000. A pointer to its manager: the play state, and three texts of the
+ * unit's NString: a table and a pointer, with the UTF-16 text 12 bytes behind that. How far the song has come is told by the phone, but the unit does
+ * not keep it: the time is counted here, from when the title changed. */
+#define AUTO_CODE 0x3BFC0u
+#ifndef AUTO_SUM
+#define AUTO_SUM 0x57F67D1Eu
+#endif
+#define AUTO_MANAGER 0x1AB054u
+#define LETTERS_MOST 200                               /* of each text */
+int auto_known(read_fn rd);
+int auto_read(playing *p, read_fn rd, u32 now);        /* as playing_read */
+
 int playing_known(read_fn rd);                         /* WATCH_OK, WATCH_OTHER_BUILD or WATCH_NO_READ */
 int playing_read(playing *p, read_fn rd, u32 now);     /* 0: nothing new. Else bits: 1 texts, 2 status, 4 elapsed, 8 length; -1: could not be read */
 u32 playing_ms(const playing *p, u32 now);             /* where in the song it is now: as told, and the time since then */

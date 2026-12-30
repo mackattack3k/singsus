@@ -3,4 +3,4 @@
 #ifdef __cplusplus
 extern "C"
 #endif
-void watcher_tell(playing *p);                         /* a copy, from any thread */
+void watcher_tell(int which, playing *p);              /* 0: CarPlay, 1: Android Auto. A copy, from any thread */

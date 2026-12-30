@@ -1,13 +1,15 @@
 #include "playing.h"
 
-int playing_known(read_fn rd)
+static int known(read_fn rd, u32 at, u32 sum)
 {
   u8 c[CODE_SIZE];
   u32 h = 2166136261u;
-  if (!rd(AT_CODE, c, sizeof c)) return WATCH_NO_READ;
+  if (!rd(at, c, sizeof c)) return WATCH_NO_READ;
   for (u32 i = 0; i < sizeof c; i++) h = (h ^ c[i]) * 16777619u;
-  return h == CODE_SUM ? WATCH_OK : WATCH_OTHER_BUILD;
+  return h == sum ? WATCH_OK : WATCH_OTHER_BUILD;
 }
+int playing_known(read_fn rd) { return known(rd, AT_CODE, CODE_SUM); }
+int auto_known(read_fn rd) { return known(rd, AUTO_CODE, AUTO_SUM); }
 
 static u32 word(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
 
@@ -40,6 +42,49 @@ int playing_read(playing *p, read_fn rd, u32 now)
     if (p->updates && p->status == 1 && now - p->told_at > p->longest) p->longest = now - p->told_at;
     last = p->elapsed = elapsed; p->told_at = now; p->updates++; news |= 4;
   }
+  return news;
+}
+
+/* one of the unit's strings. It may be given back while we read, so what cannot be read is "nothing new" and not an error */
+static int letters(read_fn rd, u32 at, char *to)
+{
+  u16 w[LETTERS_MOST + 1];
+  u32 got = 0, o = 0;
+  to[0] = 0;
+  if (!at) return 1;
+  while (got < LETTERS_MOST) {                         /* a few at a time: what is behind a short text may not be readable */
+    if (!rd(at + 12 + got * 2, w + got, 16)) return 0;
+    for (int i = 0; i < 8; i++) if (!w[got + (u32)i]) { got += (u32)i; goto whole; }
+    got += 8;
+  }
+whole:
+  for (u32 i = 0; i < got; i++) {
+    u32 c = w[i];
+    if (c >> 10 == 0x36 && i + 1 < got && w[i + 1] >> 10 == 0x37) c = 0x10000 + ((c & 1023) << 10) + (w[++i] & 1023);
+    if (c < 0x80) to[o++] = (char)c;
+    else if (c < 0x800) { to[o++] = (char)(0xC0 | c >> 6); to[o++] = (char)(0x80 | (c & 63)); }
+    else if (c < 0x10000) { to[o++] = (char)(0xE0 | c >> 12); to[o++] = (char)(0x80 | (c >> 6 & 63)); to[o++] = (char)(0x80 | (c & 63)); }
+    else { to[o++] = (char)(0xF0 | c >> 18); to[o++] = (char)(0x80 | (c >> 12 & 63)); to[o++] = (char)(0x80 | (c >> 6 & 63)); to[o++] = (char)(0x80 | (c & 63)); }
+  }
+  to[o] = 0;
+  return 1;
+}
+
+int auto_read(playing *p, read_fn rd, u32 now)
+{
+  static const u8 WHICH[3] = { TEXT_ARTIST, TEXT_TITLE, TEXT_ALBUM };      /* their order there */
+  static char t[3][TEXT_SIZE], again[TEXT_SIZE];
+  u32 at, m[10];
+  int news = 0;
+  if (!rd(AUTO_MANAGER, &at, 4)) return -1;
+  if (!at) return 0;                                   /* no phone yet */
+  if (!rd(at, m, sizeof m)) return 0;
+  for (int i = 0; i < 3; i++) if (!letters(rd, m[4 + 2 * i + 1], t[i]) || !letters(rd, m[4 + 2 * i + 1], again) || !str_eq(t[i], again)) return 0;
+  u32 status = m[1] == 2 ? 1 : m[1] == 3 ? 2 : 0;      /* there 1 is stopped, 2 playing, 3 paused */
+  int other = !str_eq(t[1], p->text[TEXT_TITLE]) || !str_eq(t[0], p->text[TEXT_ARTIST]);
+  if (other) { p->elapsed = 0; p->told_at = now; p->updates++; news |= 4; }
+  for (int i = 0; i < 3; i++) if (!str_eq(t[i], p->text[WHICH[i]])) { str_copy(p->text[WHICH[i]], TEXT_SIZE, t[i]); news |= 1; }
+  if (status != p->status) { if (!other) { p->elapsed = playing_ms(p, now); p->told_at = now; } p->status = status; news |= 2; }
   return news;
 }
 

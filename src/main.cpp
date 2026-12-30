@@ -52,6 +52,7 @@ extern "C" int ihu_main(void)
   permit_start();
   watcher_start();
   song_start();
+  dump_start();
   Shell *shell = shell_start(view);
   wsprintfW(qdir, L"%sqml", dir);
   wsprintfW(path, L"%s\\main.qml", qdir);

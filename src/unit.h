@@ -38,6 +38,9 @@ void *qvi(const char *name);                           /* a function of QtVictor
 /* ---- watcher.c, song.c ---- */
 void watcher_start(void);
 void song_start(void);
+void dump_start(void);                                 /* dump.c, after watcher_start */
+DWORD watcher_find(const char *program);               /* its process; 0: it does not run */
+int watcher_peek(DWORD process, u32 at, void *to, u32 n);
 #ifdef __cplusplus
 }
 #endif
