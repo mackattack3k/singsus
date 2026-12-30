@@ -11,7 +11,7 @@ static int auto_rd(u32 at, void *to, u32 n)
   if (at == AUTO_CODE) { memset(to, 0, n); return 1; }
   if (at == AUTO_MANAGER) { memcpy(to, &manager, 4); return 1; }
   if (at < 0x500000 || at + n > 0x500000 + sizeof auto_mem) return 0;
-  memcpy(to, auto_mem + at - 0x500000, n);
+  memcpy(to, auto_mem + (at - 0x500000), n);
   return 1;
 }
 static void put(u32 at, u32 v) { memcpy(auto_mem + at, &v, 4); }
