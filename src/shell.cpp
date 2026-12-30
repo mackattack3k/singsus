@@ -1,0 +1,313 @@
+/* shell.cpp - the app's dealings with the unit's HMI: where on the screen it may draw, and when. Also what goes between the QML
+ * and the rest: the texts to show, and the button for the full screen.
+ *
+ * From aaayd's Homebrew and Android Auto+, where it runs in cars. The sequence follows sls13n's sensus-sdk.
+ *
+ * Built with ihu/toolchain.py and no Qt headers, so the object that receives Qt signals has its meta-object written out by hand
+ * below (what moc would generate for a class with four slots). */
+#include "view.h"
+
+/* ---- meta-object of Shell ------------------------------------------------ */
+
+static const struct {
+  QByteArrayData data[6];
+  char chars[41];
+} shell_strings = {
+  { /* offset = where the text starts, counted from its own entry */
+    { -1, 5, 0, 6 * 16 - 0 * 16 + 0 },       /* 0 "Shell" */
+    { -1, 6, 0, 6 * 16 - 1 * 16 + 6 },       /* 1 "onWill" */
+    { -1, 0, 0, 6 * 16 - 2 * 16 + 13 },      /* 2 "" */
+    { -1, 5, 0, 6 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
+    { -1, 7, 0, 6 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
+    { -1, 6, 0, 6 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
+  },
+  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0"
+};
+
+static const unsigned shell_data[] = {
+  7,        /* revision */
+  0,        /* class name */
+  0, 0,     /* class info */
+  4, 14,    /* methods: count, offset */
+  0, 0,     /* properties */
+  0, 0,     /* enums */
+  0, 0,     /* constructors */
+  0,        /* flags */
+  0,        /* signal count */
+  /* slots: name, argc, parameters, tag, flags (public slot) */
+  1, 0, 34, 2, 0x0a,
+  3, 0, 35, 2, 0x0a,
+  4, 0, 36, 2, 0x0a,
+  5, 0, 37, 2, 0x0a,
+  /* parameters: return type only (QMetaType::Void) */
+  43, 43, 43, 43,
+  0
+};
+
+class Shell;
+static void shell_static_metacall(QObject *o, QMetaObject::Call c, int id, void **a);
+static QMetaObject shell_meta = { { 0 /* QObject's, set at start */, &shell_strings, shell_data, shell_static_metacall, 0, 0 } };
+
+/* ---- the collapsed tile ----------------------------------------------------------- */
+
+/* What the home screen shows while the app's tile is collapsed, or another app is in it, is what the app itself
+ * registers: a name and a picture (QIVIBuiltInSystemUI::registerAppDescriptions). The manifest's icons are for the
+ * menu. The unit draws the last description over the open app too, so there it has to be empty. (As in sls13n's
+ * sensus-capture, MIT licence, whose tile shows both on a car.)
+ * The three strings are passed as addresses, and the function called destroys them. Each text has room for 63 bytes. */
+typedef void (*register_fn)(void *ui, void *name, void *spoken, void *picture, int slider, unsigned, unsigned, unsigned, int);
+static register_fn register_app;
+static wchar_t tile_picture[320];
+
+static void put_text(void *at, const wchar_t *s) { new (at) QString(QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s))); }
+
+static void describe(QIVIBuiltInSystemUI *ui, bool collapsed)
+{
+  void *text[3];
+  if (!register_app) return;
+  put_text(&text[0], collapsed ? L"Singalong" : L"");
+  put_text(&text[1], L"");
+  put_text(&text[2], collapsed ? tile_picture : L"");
+  register_app(ui, &text[0], &text[1], &text[2], 0, 0, 0, 0, 0);
+  LOG("[view] tile: %s", collapsed ? "name and picture given" : "cleared, the app is open");
+}
+
+/* ---- the handshake --------------------------------------------------------------- */
+
+class Shell : public QObject {
+public:
+  QQuickView *const view;
+
+  Shell(QQuickView *v, QIVIBuiltInSystemUI *ui)
+    : QObject(0), view(v), sysui(ui), timer(0), ticks(0),
+      changing(false), allowed(false), loaded(false),
+      frames(0), blank(0), described(0), beat(0), last()
+  {
+  }
+
+  const QMetaObject *metaObject() const override { return &shell_meta; }
+  void *qt_metacast(const char *wanted) override
+  {
+    return wanted && str_eq(wanted, "Shell") ? this : QObject::qt_metacast(wanted);
+  }
+  int qt_metacall(QMetaObject::Call c, int id, void **a) override
+  {
+    id = QObject::qt_metacall(c, id, a);
+    if (id < 0) return id;
+    if (c == QMetaObject::InvokeMetaMethod) {
+      if (id < 4) shell_static_metacall(this, c, id, a);
+      id -= 4;
+    }
+    return id;
+  }
+
+  /* The unit wants to move the app, or a swipe to another pane has begun. It is told to go on, and the window stays: a pane whose
+   * window goes away now is black for as long as the finger is down. What came of it is known in onDid. */
+  void onWill()
+  {
+    LOG("[view] notifyWillSetWidgetState");
+    changing = true;
+    described = 0;                                     /* given anew after every change, as the unit may have shown another app */
+    watch();
+    sysui->reportWillSetWidgetStateCompleted(QIVIBuiltInSystemUI::PausingResultNoCapture);
+  }
+
+  /* the change is done: take the new place and report at once */
+  void onDid()
+  {
+    LOG("[view] notifyDidSetWidgetState");
+    changing = false;
+    applyLayout();
+    sysui->reportDidSetWidgetStateCompleted(QIVIBuiltInSystemUI::DrawingResultFirstDrawCompleted);
+    watch();
+  }
+
+  void onFrame() { if (!frames++) LOG("[view] first frame drawn"); }
+
+  void onFull() { if (sysui) { LOG("[view] full screen asked for"); sysui->requestFullScreenView(); } }
+
+  /* the QML is there: show the window if the unit already gave the app its place */
+  void start()
+  {
+    loaded = true;
+    beat = startTimer(100, Qt::CoarseTimer);
+    if (!sysui) {                                      /* no way to ask the unit: just show it */
+      last.x = 10; last.y = 56; last.width = 748; last.height = 856; last.layoutState = 4;
+      place();
+      render(true);
+      return;
+    }
+    applyLayout();
+    watch();
+  }
+
+  /* The window covers the whole screen and stays there; the app moves inside it (qml/main.qml). */
+  void applyLayout()
+  {
+    if (!sysui) return;
+    SystemUI_LayoutInfo l = sysui->getWidgetAttribute();
+    int now = l.layoutState == 2 ? 1 : 2;
+    if (described != now) { described = now; describe(sysui, now == 1); }
+    if (changing && l.layoutState != 3 && l.layoutState != 4) return;      /* on its way out: as it is until onDid */
+    if (l.x != last.x || l.y != last.y || l.width != last.width || l.height != last.height || l.secondaryY != last.secondaryY || l.layoutState != last.layoutState) {
+      last = l;
+      LOG("[view] layout x=%d y=%d w=%d h=%d free from %d,%d state=%u", l.x, l.y, l.width, l.height, l.secondaryX, l.secondaryY, l.layoutState);
+      if (l.width > 0 && l.height > 0) place();
+    }
+    render(l.layoutState == 3 || l.layoutState == 4);    /* on the home screen, full screen */
+  }
+
+protected:
+  /* right after a change the unit may not have settled the place yet: ask again for six seconds */
+  void timerEvent(QTimerEvent *e) override
+  {
+    if (e->timerId() == beat) { onBeat(); return; }
+    applyLayout();                                       /* full screen is only asked for by the user: onFull */
+    /* two seconds on the screen without a frame: taking the window away and bringing it back gets Qt to draw */
+    if (allowed && !frames && ++blank % 8 == 0) {
+      LOG("[view] no frame drawn yet: the window is shown again");
+      view->window()->hide();
+      view->window()->show();
+      view->window()->requestActivate();
+      if (blank < 40) ticks = 24;
+    }
+    if (--ticks <= 0 && timer) { killTimer(timer); timer = 0; LOG("[view] settled: state %u, %u frames drawn", last.layoutState, frames); }
+  }
+
+private:
+  void put(const char *name, const int v)
+  {
+    if (QObject *page = reinterpret_cast<QObject *>(view->rootObject())) page->setProperty(name, QVariant(v));
+  }
+
+  void put(const char *name, const char *text)
+  {
+    static u16 w[TEXT_SIZE + 2];
+    int n = utf16_of(w, TEXT_SIZE + 2, text);
+    if (QObject *page = reinterpret_cast<QObject *>(view->rootObject())) page->setProperty(name, QVariant(QString::fromWCharArray((const ushort_t *)w, n)));
+  }
+
+  /* in the small place a banner of the unit covers the upper part; there is a button for the full screen, which is the user's to ask for */
+  void place()
+  {
+    int top = last.layoutState == 3 && last.secondaryY > last.y && last.secondaryY < last.y + last.height - 100 ? last.secondaryY : last.y;
+    put("safeX", last.x); put("safeY", last.y); put("safeWidth", last.width); put("safeHeight", last.height); put("freeY", top); put("small", last.layoutState == 3);
+    view->quickWindow()->update();
+  }
+
+  /* ten times a second */
+  void onBeat()
+  {
+    static playing p;
+    static u32 seen = ~0u;
+    char t[120];
+    watcher_tell(&p);
+    u32 now = GetTickCount(), ms = playing_ms(&p, now), key = p.updates * 8 + (u32)p.watch;
+    if (!allowed) return;
+    static const char *const SAY[] = { "Looking...", "The unit's NEventWatcher.exe is not running", "Other software than IHU 3.2: nothing is read", "The unit does not let the app read this", "Connected to the unit" };
+    static const char *const STATUS[] = { "stopped", "playing", "paused", "winding forward", "winding back" };
+    put("watch", SAY[p.watch]);
+    put("title", p.text[TEXT_TITLE]); put("artist", p.text[TEXT_ARTIST]); put("album", p.text[TEXT_ALBUM]);
+    put("genre", p.text[TEXT_GENRE]); put("composer", p.text[TEXT_COMPOSER]); put("app", p.app);
+    fmt(t, sizeof t, "%d:%02d / %d:%02d", ms / 60000, ms / 1000 % 60, p.length / 60000, p.length / 1000 % 60);
+    put("time", t);
+    fmt(t, sizeof t, "%s, %u updates of the time, the last %u.%u s ago, longest wait %u.%u s", p.status < 5 ? STATUS[p.status] : "unknown", p.updates,
+        (now - p.told_at) / 1000, (now - p.told_at) / 100 % 10, p.longest / 1000, p.longest / 100 % 10);
+    put("details", p.updates ? t : "");
+    if (key != seen) { seen = key; view->quickWindow()->update(); }
+  }
+
+  void watch()
+  {
+    ticks = 24;
+    if (!timer) timer = startTimer(250, Qt::CoarseTimer);
+  }
+
+  void render(bool on)
+  {
+    if (on == allowed || (on && !loaded)) return;
+    allowed = on;
+    LOG("[view] window %s", on ? "shown" : "hidden");
+    if (!on) {
+      view->window()->hide();
+      return;
+    }
+    view->window()->show();
+    view->window()->requestActivate();
+  }
+
+  QIVIBuiltInSystemUI *sysui;
+  int timer, ticks;
+  bool changing, allowed, loaded;
+  unsigned frames, blank;
+  int described, beat;                                 /* described: what the tile was given last. 0 nothing yet, 1 name and picture, 2 cleared */
+  SystemUI_LayoutInfo last;
+};
+
+static void shell_static_metacall(QObject *o, QMetaObject::Call c, int id, void **)
+{
+  Shell *s = static_cast<Shell *>(o);
+  if (c != QMetaObject::InvokeMetaMethod) return;
+  if (id == 0) s->onWill();
+  else if (id == 1) s->onDid();
+  else if (id == 2) s->onFrame();
+  else if (id == 3) s->onFull();
+}
+
+static bool link_signal(QObject *sender, const char *signal, QObject *receiver, const char *slot, const char *what, Qt::ConnectionType how = Qt::AutoConnection)
+{
+  /* "2" and "1" are what Qt's SIGNAL() and SLOT() macros put in front */
+  QMetaObject::Connection c = QObject::connect(sender, signal, receiver, slot, how);
+  LOG("[view] connect %s: %s", what, c.d_ptr ? "ok" : "FAILED");
+  return c.d_ptr != 0;
+}
+
+/* ---- IVIExtension.dll, loaded while running ------------------------------------------ */
+
+struct LateImport { void **slot; const char *name; };
+extern "C" LateImport late_IVIExtension[];                /* made by ihu/toolchain.py from qt.imports */
+
+static bool load_ivi()
+{
+  HANDLE m = LoadLibraryW(L"IVIExtension.dll");
+  if (!m) { LOG("[view] IVIExtension.dll cannot be loaded, error %u", GetLastError()); return false; }
+  for (LateImport *f = late_IVIExtension; f->slot; f++) {
+    wchar_t w[200];
+    int i = 0;
+    for (; f->name[i] && i < 199; i++) w[i] = (wchar_t)f->name[i];
+    w[i] = 0;
+    *f->slot = GetProcAddressW(m, w);
+    if (!*f->slot) { LOG("[view] IVIExtension.dll has no %S", w); return false; }
+  }
+  register_app = (register_fn)GetProcAddressW(m, L"?registerAppDescriptions@QIVIBuiltInSystemUI@@QAAXVQString@@00W4SliderType@1@III_N@Z");
+  if (!register_app) LOG("[view] IVIExtension.dll cannot register a name for the tile");
+  wsprintfW(tile_picture, L"%sapp\\tile_icon.png", g_base);
+  LOG("[view] IVIExtension.dll loaded");
+  return true;
+}
+
+/* ---- setting it up ------------------------------------------------------------------- */
+
+Shell *shell_start(QQuickView *view)
+{
+  QIVIBuiltInSystemUI *sysui = load_ivi() ? new (ihu_alloc(1024)) QIVIBuiltInSystemUI() : 0;
+  shell_meta.d.superdata = qobject_meta_import;
+  Shell *shell = new (ihu_alloc(sizeof(Shell) + 64)) Shell(view, sysui);
+  link_signal(view->object(), "2frameSwapped()", shell, "1onFrame()", "frameSwapped");
+  if (sysui) {
+    link_signal(sysui->object(), "2notifyWillSetWidgetState()", shell, "1onWill()", "notifyWillSetWidgetState");
+    link_signal(sysui->object(), "2notifyDidSetWidgetState()", shell, "1onDid()", "notifyDidSetWidgetState");
+    SystemUI_StartUpInfo st = sysui->requestGetStartUpInformation();
+    LOG("[view] start-up info: resume=%u category=%u audio=%u", st.isResume, st.appCategory, st.audioPriority);
+    sysui->requestSwitchImageOperationOnTile(true);
+  }
+  return shell;
+}
+
+void shell_qml_loaded(Shell *shell)
+{
+  QObject *root = reinterpret_cast<QObject *>(shell->view->rootObject());
+  if (root) link_signal(root, "2full()", shell, "1onFull()", "full");
+  else LOG("[view] the QML did not load");
+  shell->start();
+}
