@@ -17,7 +17,7 @@ STUBS, HEAP, STACKS, STACK, BACK, NEVER = 0x70000000, 0x20000000, 0x60000000, 0x
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
 real_code = open(os.environ["WATCHER_CODE"], "rb").read() if "WATCHER_CODE" in os.environ else None
 shutil.rmtree(UNIT, ignore_errors=True)
-os.makedirs(os.path.join(UNIT, "HDD3", "Qt", "0x000000e9")); os.makedirs(STICK)
+shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(STICK)
 
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
 uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
@@ -82,6 +82,18 @@ class Unit:                                              # NEventWatcher.exe
     def song(cls, title, artist, length, elapsed):
         for i, t in ((1, title), (3, artist), (2, "Album")): b = t.encode() + b"\0"; cls.texts[i * 0x2FE:i * 0x2FE + len(b)] = b
         struct.pack_into("<III", cls.state, 0xC, length, elapsed, elapsed); struct.pack_into("<I", cls.state, 0x350, 1)
+
+
+class Net: names, rules = [], 0
+
+
+class Sen:                                               # Senstream's side of src/share.h
+    at = 0
+
+    @classmethod
+    def tell(cls, state, ms, title="Från Senstream", artist="Bandet"):
+        if not cls.at: cls.at = alloc(400)
+        uc.mem_write(cls.at, struct.pack("<5I100s100s100s", 2, int(now), state, ms, 100000, title.encode(), artist.encode(), b"Skivan"))
 
 
 class Thread:
@@ -175,6 +187,16 @@ def on_call(_uc, at, _s, _):
     elif n == "CreateThread": born.append((arg(2), (arg(3),))); r = handle(0)
     elif n == "LoadLibraryW": r = handle(0)
     elif n == "GetProcAddressW": r = stub(wstr(arg(1)))
+    # the memory that Senstream shares
+    elif n == "CreateFileMappingW":
+        assert arg(0) == 0xFFFFFFFF and wstr(arg(5)) == "SENSTREAM_SONG_1"
+        r = handle(0); last_error = 183 if Sen.at else 0
+    elif n == "MapViewOfFile": assert arg(1) == 4, "only for reading"; r = Sen.at
+    # the network: there is none
+    elif n == "gethostbyname": Net.names.append(cstr(arg(0))); r = 0
+    elif n == "WSAGetLastError": r = 11001
+    elif n == "FwpmFilterAdd0": Net.rules += 1
+    elif n == "?GetInstance@QVICIFStreamCore@@SAPAV1@XZ": r = 0
     # toolhelp.dll
     elif n == "CreateToolhelp32Snapshot": assert (arg(0), arg(1)) == (0x40000002, 0); r = 0x5000
     elif n == "Process32First": Unit.at = 0; r = program(arg(1), 0)
@@ -246,24 +268,33 @@ def check(what, ok):
 
 go(2000)
 check("the QML is loaded and the window is up", props.get("source", "").endswith("qml\\main.qml") and props.get("safeWidth") == 748)
+check("nothing plays: it says what to do", props["message"].startswith("Play a song") and not props["title"] and not Net.names)
+Sen.tell(1, 30000); go(1000); Sen.tell(1, 31000); go(1000); Sen.tell(1, 32000); go(200)
+check("a song in Senstream: %s, %s" % (props["title"], props["time"]), props["title"] == "Från Senstream" and props["time"] == "Senstream  0:32 / 1:40")
+Sen.tell(1, 32200); go(1500)
+check("LRCLIB is asked for, after leave from the firewall: %s" % Net.names[:1], Net.names[:1] == ["lrclib.net"] and Net.rules == 2)
+check("no connection: it says so", "Trying again" in props["message"])
+Sen.tell(2, 40000); go(1000); check("Senstream paused: " + props["time"], props["time"] == "Senstream  paused  0:40 / 1:40")
 if not real_code:
-    check("another build of the unit's program: nothing is read, and the screen says so", Unit.reads == 0 and "Other software" in props["watch"])
+    check("another build of the unit's program: nothing is read, and the screen says so", Unit.reads == 0 and "other software" in props["details"])
 else:
-    check("connected", props["watch"] == "Connected to the unit" and Unit.reads > 0)
+    check("CarPlay can be read", "ready" in props["details"] and Unit.reads > 0)
     Unit.song("Sång på svenska", "Någon", 200000, 0); Unit.start, Unit.playing = now, True
-    go(5000)
-    check("title and artist, with Swedish letters: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon"))
-    check("the time follows: " + props["time"], props["time"] in ("0:04 / 3:20", "0:05 / 3:20"))
+    for _ in range(5): Sen.tell(2, 40000); go(1000)
+    check("CarPlay plays and Senstream is paused: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon"))
+    check("the time follows: " + props["time"], props["time"] in ("CarPlay  0:04 / 3:20", "CarPlay  0:05 / 3:20"))
     Unit.playing = False; struct.pack_into("<I", Unit.state, 0x350, 2); go(300); t = props["time"]; go(3000)
-    check("a pause holds the time", props["time"] == t and props["details"].startswith("paused"))
+    check("a pause holds the time, and it stays with the phone: " + t, props["time"] == t and "paused" in t)
     slot("full()"); check("a tap asks for the full screen", full == 1)
     slot("notifyWillSetWidgetState()"); layout = (0, 0, 768, 1024, 0, 0, 4); slot("notifyDidSetWidgetState()"); go(300)
     check("the full screen is taken", (props["safeWidth"], props["safeHeight"], props["small"]) == (768, 1024, 0))
+    Sen.tell(1, 50000); go(500); check("Senstream plays again: it goes back to it", props["title"] == "Från Senstream")
+    go(3000); check("Senstream is gone: the phone's song is shown", props["title"] == "Sång på svenska")
     Unit.programs.remove("NEventWatcher.exe")
 go(6000)
 logs = os.listdir(STICK); log = open(os.path.join(STICK, logs[0]), encoding="latin-1").read() if logs else ""
 check("the log is on the stick", "[watcher]" in log)
-check("no title is in it", "svenska" not in log and "gon" not in log.replace("Singalong", ""))
+check("no title is in it", "svenska" not in log and "Bandet" not in log and "gon" not in log.replace("Singalong", ""))
 check("no error is in it", "ERROR" not in log and "FAILED" not in log)
 print("not answered by the stand-ins:", ", ".join(sorted(x.split("@")[0] for x in strange)))
 sys.exit(wrong > 0)

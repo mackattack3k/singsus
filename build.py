@@ -19,6 +19,8 @@ import manifest  # noqa: E402
 import toolchain  # noqa: E402
 
 SDK, OUT, SRC = os.path.join(HERE, "ihu", "openihu"), os.path.join(HERE, "build"), os.path.join(HERE, "src")
+BR = os.path.join(HERE, "third_party", "bearssl")
+BR_FLAGS = "-w -DBR_USE_WIN32_RAND=0 -DBR_USE_WIN32_TIME=0 -DBR_USE_UNIX_TIME=0 -DBR_USE_URANDOM=0 -DBR_USE_GETENTROPY=0 -DBR_LE_UNALIGNED=0 -DBR_BE_UNALIGNED=0".split()
 CONF = manifest.read_conf(os.path.join(HERE, "app.conf"))
 
 
@@ -28,11 +30,15 @@ def program():
     tc = toolchain.Ihu(SDK, out)
     tc.imports("coredll", [os.path.join(SDK, "spec", "coredll.spec"), os.path.join(HERE, "ihu", "coredll_auto.spec")])
     tc.cxx_imports("qt", os.path.join(SRC, "qt.imports"))
-    flags = tc.cflags + ["-ffile-prefix-map=%s=." % HERE, "-I", os.path.join(HERE, "ihu", "libc"), '-DAPP_VERSION="%s"' % CONF["VersionName"], "-Wall", "-Wextra", "-Wframe-larger-than=3900"]
+    flags = tc.cflags + ["-ffile-prefix-map=%s=." % HERE, "-I", os.path.join(HERE, "ihu", "libc"), '-DAPP_VERSION="%s"' % CONF["VersionName"], '-DLYRICS_SERVER="https://lrclib.net"', "-Wall", "-Wextra", "-Wframe-larger-than=3900", "-I", os.path.join(BR, "inc")]
     jobs = [((tc.cxx + flags + tc.cxxflags if f.endswith(".cpp") else tc.cc + flags), f, os.path.join(out, os.path.splitext(os.path.basename(f))[0] + ".o"))
             for f in sorted(glob.glob(os.path.join(SRC, "*.c*")))]
+    os.makedirs(os.path.join(out, "br"), exist_ok=True)
+    jobs += [(tc.cc + tc.cflags + BR_FLAGS + ["-I", os.path.join(HERE, "ihu", "libc"), "-I", os.path.join(BR, "inc"), "-I", os.path.join(BR, "src")], f, os.path.join(out, "br", os.path.splitext(os.path.basename(f))[0] + ".o"))
+             for f in sorted(glob.glob(os.path.join(BR, "src", "**", "*.c"), recursive=True))]
 
     def one(j):
+        if os.path.dirname(j[2]).endswith("br") and os.path.exists(j[2]) and os.path.getmtime(j[2]) > os.path.getmtime(j[1]): return 0, ""      # does not change
         r = subprocess.run(j[0] + ["-c", "-o", j[2], j[1]], capture_output=True, text=True)
         return r.returncode, r.stderr.strip()
     with ThreadPoolExecutor(min(8, os.cpu_count() or 4)) as pool:
@@ -47,7 +53,7 @@ def package():
     exe, pkg = program(), os.path.join(OUT, "pkg")
     shutil.rmtree(pkg, ignore_errors=True)
     os.makedirs(pkg)
-    shutil.copytree(os.path.join(HERE, "qml"), os.path.join(pkg, "qml"))
+    for d in ("qml", "content"): shutil.copytree(os.path.join(HERE, d), os.path.join(pkg, d))
     for f in glob.glob(os.path.join(HERE, "assets", "*.png")) + [exe, os.path.join(HERE, "LICENSE"), os.path.join(HERE, "THIRD-PARTY.md")]:
         shutil.copy(f, pkg)
     manifest.write_manifest(CONF, os.path.join(pkg, "ManifestFile.ini"))

@@ -3,6 +3,11 @@
 #include "qt_min.h"
 #include "unit.h"
 #include "watcher.h"
+#include "song.h"
+
+void permit_start();                                 /* permit.cpp, on the window's thread */
+void permit_beat();
+void permit_stop();
 
 inline void *operator new(unsigned int, void *p) { return p; }
 

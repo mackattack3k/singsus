@@ -199,22 +199,24 @@ private:
   void onBeat()
   {
     static playing p;
-    static u32 seen = ~0u;
-    char t[120];
-    watcher_tell(&p);
-    u32 now = GetTickCount(), ms = playing_ms(&p, now), key = p.updates * 8 + (u32)p.watch;
+    static song s;
+    static char before[1700], t[1700];
+    permit_beat();                                     /* also while hidden: the lyrics may be on their way */
     if (!allowed) return;
-    static const char *const SAY[] = { "Looking...", "The unit's NEventWatcher.exe is not running", "Other software than IHU 3.2: nothing is read", "The unit does not let the app read this", "Connected to the unit" };
-    static const char *const STATUS[] = { "stopped", "playing", "paused", "winding forward", "winding back" };
-    put("watch", SAY[p.watch]);
-    put("title", p.text[TEXT_TITLE]); put("artist", p.text[TEXT_ARTIST]); put("album", p.text[TEXT_ALBUM]);
-    put("genre", p.text[TEXT_GENRE]); put("composer", p.text[TEXT_COMPOSER]); put("app", p.app);
-    fmt(t, sizeof t, "%d:%02d / %d:%02d", ms / 60000, ms / 1000 % 60, p.length / 60000, p.length / 1000 % 60);
-    put("time", t);
-    fmt(t, sizeof t, "%s, %u updates of the time, the last %u.%u s ago, longest wait %u.%u s", p.status < 5 ? STATUS[p.status] : "unknown", p.updates,
-        (now - p.told_at) / 1000, (now - p.told_at) / 100 % 10, p.longest / 1000, p.longest / 100 % 10);
-    put("details", p.updates ? t : "");
-    if (key != seen) { seen = key; view->quickWindow()->update(); }
+    watcher_tell(&p);
+    song_tell(&s);
+    static const char *const WATCH[] = { "looking", "NEventWatcher.exe is not running", "other software than IHU 3.2", "cannot be read", "ready" };
+    static const char *const FROM[] = { "", "CarPlay", "Senstream" };
+    static const char *const LYRICS[] = { "Play a song over CarPlay or in Senstream", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
+    put("title", s.title); put("artist", s.artist);
+    put("message", LYRICS[s.lyrics]);
+    put("line0", s.line[0]); put("line1", s.line[1]); put("line2", s.line[2]); put("line3", s.line[3]);
+    fmt(t, sizeof t, "%s%s%d:%02d / %d:%02d", FROM[s.from], s.on ? "  " : "  paused  ", s.at / 60000, s.at / 1000 % 60, s.length / 60000, s.length / 1000 % 60);
+    put("time", s.from ? t : "");
+    fmt(t, sizeof t, "CarPlay: %s, %u updates of the time", WATCH[p.watch], p.updates);
+    put("details", t);
+    fmt(t, sizeof t, "%s|%d|%s|%s", s.title, s.lyrics, s.line[1], s.line[2]);
+    if (!str_eq(t, before)) { str_copy(before, sizeof before, t); view->quickWindow()->update(); }
   }
 
   void watch()

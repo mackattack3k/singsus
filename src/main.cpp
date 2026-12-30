@@ -20,7 +20,7 @@ extern "C" int ihu_main(void)
   wchar_t dir[260], path[320], qdir[300];
   int n = (int)GetModuleFileNameW(0, dir, 260);
   while (n > 0 && dir[n - 1] != L'\\') n--;
-  dir[n] = 0;                                              /* ...0x000000E8\app\ */
+  dir[n] = 0;                                              /* ...0x000000E9\app\ */
   int b = n - 1;
   while (b > 0 && dir[b - 1] != L'\\') b--;
   for (int i = 0; i < b; i++) g_base[i] = dir[i];
@@ -32,6 +32,8 @@ extern "C" int ihu_main(void)
   args_get(&args);
   LOG("[view] Singalong " APP_VERSION " in %S, %d arguments; ihu_main at %x", dir, args.argc - 1, (unsigned)ihu_main);
   log_run();
+  os_start();
+  net_start();
 
   /* Qt objects live for the whole process: allocated generously, never freed */
   qInstallMessageHandler(on_qt_message);
@@ -47,7 +49,9 @@ extern "C" int ihu_main(void)
     view->quickWindow()->setColor(QColor(Qt::transparent));
     view->quickWindow()->setClearBeforeRendering(true);
   }
+  permit_start();
   watcher_start();
+  song_start();
   Shell *shell = shell_start(view);
   wsprintfW(qdir, L"%sqml", dir);
   wsprintfW(path, L"%s\\main.qml", qdir);
@@ -56,6 +60,7 @@ extern "C" int ihu_main(void)
   LOG("[view] entering the event loop");
   int rc = QGuiApplication::exec();
   LOG("[view] exit %d", rc);
+  permit_stop();
   log_flush();
   return rc;
 }

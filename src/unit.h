@@ -28,8 +28,16 @@ HANDLE dll_load(const char *name);
 extern void *(*copy_fast)(void *, const void *, size_t);
 void touch_stack(int pages);
 
-/* ---- watcher.c ---- */
+/* ---- os.c, firewall.c, permit.cpp: the way to the internet ---- */
+void os_start(void);
+void net_start(void);
+int firewall_permit(int protocol, int port);           /* outgoing, 6 TCP or 17 UDP, to this port; 0: the rule is in force */
+int permit_ask(const char *url);                       /* "https://host:port/"; "" gives it back. Never on the window's thread */
+void *qvi(const char *name);                           /* a function of QtVictoriaIF.dll */
+
+/* ---- watcher.c, song.c ---- */
 void watcher_start(void);
+void song_start(void);
 #ifdef __cplusplus
 }
 #endif
