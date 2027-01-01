@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SONG = dict(title="Amazing Grace", artist="John Newton", time="CarPlay  1:12 / 3:24", line0="Amazing grace! How sweet the sound",
             line1="That saved a wretch like me!", line2="I once was lost, but now am found", line3="Was blind, but now I see")
 VIEWS = {"full": dict(safeX=0, safeY=0, safeWidth=768, safeHeight=1024, freeY=0, small=0), "small": dict(safeX=8, safeY=320, safeWidth=748, safeHeight=576, freeY=499, small=1)}
+SONG["delay"] = 500
 VIEWS["settings"] = dict(VIEWS["full"], settings=True)
 app, view, left = QGuiApplication([]), QQuickView(), list(VIEWS)
 view.setSource(QUrl.fromLocalFile(os.path.join(HERE, "qml", "main.qml")))

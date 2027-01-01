@@ -10,13 +10,15 @@
 
 1. Connect the phone and play a song
 2. Open Singsus, and tap it for the full screen
-3. Lyrics ahead of the song? Press **-1**. Behind? Press **+1**. It moves them by a line, until the next song
+3. At the wrong line? The **arrows** move the lyrics a line, until the next song
+4. Lyrics a bit ahead of the song? Press **+** under Delay. Behind? Press **-**. With CarPlay it is remembered for that song
 
 ## Settings
 
 - **Hide the title and artist**, to guess the song from the lyrics. Tap where the title is to see the answer
 - **Only while parked**: no lyrics while the car moves. Off from the start
 - **Size of the lyrics**: small, normal or big
+- **Delay for all songs**: if the lyrics are always a bit ahead or behind
 
 ## If no lyrics show
 
