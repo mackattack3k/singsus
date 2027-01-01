@@ -1,7 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+The first release.
+
+- **Synced lyrics** for the song that plays over CarPlay, from any music app on the phone
+- **Android Auto** too, but it is not tried in a car yet
+- Buttons in the full screen that move the lyrics by a line, if they are ahead or behind
+- The app is now called Singsus. It was Singalong in the test versions
+
 ## 0.2.0
 
-The first version with lyrics. It was not released.
+A test version, not released.
 
 - Synced lyrics for what plays over CarPlay

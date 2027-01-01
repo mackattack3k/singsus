@@ -7,14 +7,21 @@
 
 ## Getting started
 
-Play a song and open Singsus. Tap it for the full screen.
+1. Connect the phone and play a song
+2. Open Singsus, and tap it for the full screen
+3. Lyrics ahead of the song? Press **-1**. Behind? Press **+1**. It moves them by a line, until the next song
+
+## If no lyrics show
+
+- **No synced lyrics for this song**: it is not in LRCLIB, or only without times. Anyone can add lyrics to it
+- **The lyrics cannot be fetched**: the car has no internet, or LRCLIB does not answer. It tries again by itself
+- **Play a song over CarPlay**: Singsus sees no song. It can not see radio, Bluetooth or USB music
 
 ## Good to know
 
 - The car needs internet to fetch the lyrics, once for each song
-- The lyrics come from LRCLIB, a free and open library. Not every song is in it
+- The lyrics come from LRCLIB, a free and open library
 - LRCLIB is sent the title, artist, album and length of each song. Nothing about you or the car
-- In full screen, **-1** and **+1** move the lyrics by a line, until the next song
 - **Android Auto** is in it too, but is not tried in a car yet. The car does not keep the time of the song there, so start it from the beginning
 
 > [!NOTE]
@@ -25,4 +32,4 @@ Play a song and open Singsus. Tap it for the full screen.
 
 ---
 
-By mackattack3k, under the GPL 3.0. Not made or endorsed by Volvo, Apple, Google, Spotify or LRCLIB. The screenshots were made on a computer, with made-up lyrics.
+By mackattack3k, under the GPL 3.0. Not made or endorsed by Volvo, Apple, Google, Spotify or LRCLIB. The screenshots were made on a computer.
