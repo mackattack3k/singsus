@@ -1,0 +1,184 @@
+# Every pull request and every push to main is built and tested. Only the release pull request (release-pr.yml) raises the version in app.conf:
+# its checks publish a release candidate, and when it is merged the push to main becomes the release. The release then goes into the list
+# Homebrew reads (spappstore.json): on the branch homebrew at once, on main by a pull request. Not while the repository is private: the car
+# has no login, so Homebrew could not fetch anything. After Senstream's.
+name: build
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash # said outright, it also fails when the first part of a pipe does
+concurrency:
+  # a newer push to a pull request takes over; on main each has its own, as one that waits would be dropped, and its release with it
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Is this a release?
+        id: version
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python tools/version.py "$BEFORE" | tee -a "$GITHUB_OUTPUT"
+      - name: Only the release pull request sets the version
+        if: github.event_name == 'pull_request' && steps.version.outputs.release == 'true' && (github.head_ref != 'release' || github.event.pull_request.head.repo.full_name != github.repository)
+        run: echo "::error::leave Version and VersionName in app.conf as they are on main; the release pull request sets them" && exit 1
+      - name: Install what the build and the tests need
+        run: pip install -r requirements.txt
+      - name: Build for the car
+        run: python build.py car
+      - name: Test
+        run: | # without the unit's own code, which is not ours to keep here: the emulator then checks that the app refuses to read another build
+          python tests/run.py
+          python tests/release_test.py
+          python tests/emulate.py
+      - name: Checksum
+        run: cd build/car && shasum -a 256 *.vbf | tee "$(ls *.vbf).sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: car
+          path: build/car
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: logs
+          path: build/emulate/UH1/Singsus/*.log
+          if-no-files-found: ignore
+  candidate:
+    needs: test
+    if: github.event_name == 'pull_request' && github.head_ref == 'release' && github.event.pull_request.head.repo.full_name == github.repository && needs.test.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: car
+          path: car
+      - name: Publish the very files that were tested, as a release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.test.outputs.tag }}
+          SHA: ${{ github.sha }} # what the test job checked out and built: the pull request merged into main as it is now
+          PR: ${{ github.event.pull_request.number }}
+        run: | # the next number above all candidates of this version, read from every tag
+          last=$(gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name' | sed -n "s/^${TAG//./\\.}-rc\.\([0-9]*\)$/\1/p" | sort -n | tail -1)
+          n=$(( ${last:-0} + 1 ))
+          gh release create "$TAG-rc.$n" car/* --target "$SHA" --prerelease --title "Singsus ${TAG#v}, candidate $n" \
+            --notes "A release candidate from #$PR, built and tested at $SHA. To try in a car before the release; merging #$PR makes the release."
+  release:
+    needs: test
+    if: github.event_name == 'push' && needs.test.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: car
+          path: car
+      - name: Publish the very files that were tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.test.outputs.tag }}
+        run: | # 0.x is a pre-release: not proven in a car
+          ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null || { echo "::error::$TAG exists already, maybe at another commit"; exit 1; }
+          gh release create "$TAG" car/* --target "$GITHUB_SHA" --title "Singsus ${TAG#v}" --generate-notes $([[ $TAG == v0.* ]] && echo --prerelease)
+  homebrew:
+    needs: [test, release]
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the branch homebrew: the list Homebrew reads, as mackattack3k/singsus@homebrew
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: car
+          path: car
+      - name: Add the release to the Homebrew list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.test.outputs.tag }}
+          # aaayd's tool, PolyForm Noncommercial: fetched at a fixed commit and checked, not kept here
+          TOOL: https://raw.githubusercontent.com/aaayd/SPAppstore/d7ef18dbdf8754e9df9e111180b6a78c205316d8/tools/repo-tool.py
+          TOOL_SHA256: 6608af8abf8fc8dabcd8df47c3e19d6241e0bac7b756d8f7e080acb7fb02551d
+        run: |
+          curl -fsSL "$TOOL" -o "$RUNNER_TEMP/repo-tool.py"
+          echo "$TOOL_SHA256  $RUNNER_TEMP/repo-tool.py" | sha256sum -c -
+          tool() { python3 "$RUNNER_TEMP/repo-tool.py" "$@"; }
+          gh auth setup-git
+          git clone -q "https://github.com/$REPO.git" list && cd list
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin homebrew >/dev/null; then git switch -q homebrew
+          else git switch -q --orphan homebrew && tool init . --name "Singsus" && printf 'upload/\n' > .gitignore; fi
+          vbf=$(ls ../car/*.vbf)
+          tool add . "$vbf" --url "https://github.com/$REPO/releases/download/$TAG/$(basename "$vbf")" --version "${TAG#v}" --author mackattack3k \
+            --summary "Synced lyrics for the song that plays over CarPlay." --ihu 3.2
+          rm -rf pages docs && git checkout -q "$GITHUB_SHA" -- pages docs/screenshots # the page of the app, as it is in this release
+          tool page . Singsus --page pages/0x000000E9/README.md --changes pages/0x000000E9/CHANGELOG.md
+          for i in 1 2 3 4 5 6; do tool check . && break; [ "$i" = 6 ] && exit 1; sleep 20; done # the release's file may take a moment to be served
+          git add -A
+          if git diff --cached --quiet; then echo "the branch homebrew has this release already"; exit 0; fi
+          git commit -qm "Singsus ${TAG#v} in the Homebrew list" && git push -q origin homebrew
+  homebrew-main:
+    needs: homebrew # the list there is checked, and the release's file is served
+    if: vars.RELEASE_APP_CLIENT_ID != '' # a fork without the app has only its branch homebrew
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {} # all of it is done as the app, see release-pr.yml
+    concurrency:
+      group: homebrew-main # the newest release wins
+      cancel-in-progress: true
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # as it is now, also when this runs again later
+          token: ${{ steps.app.outputs.token }}
+      - name: Open or update the pull request that brings the list to main
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: | # Homebrew's Discover reads the list on main only
+          git fetch -q --depth 1 origin homebrew
+          git show FETCH_HEAD:spappstore.json > spappstore.json
+          git add spappstore.json
+          if git diff --cached --quiet; then echo "main has this list already"; exit 0; fi
+          title="chore: Singsus $(jq -r '.apps[0].version' spappstore.json) in the Homebrew list on main"
+          git config user.name "$BOT"
+          git config user.email "$(gh api "users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
+          git switch -qC homebrew-main
+          git commit -qm "$title"
+          git push -qf origin homebrew-main
+          body="The release is out. Merging this shows it to those who found Singsus through Discover in Homebrew. The file is the one on the branch \`homebrew\`."
+          n=$(gh pr list --head homebrew-main --base main --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty')
+          if [ -n "$n" ]; then gh pr edit "$n" --title "$title" --body "$body"
+          else gh pr create --base main --head homebrew-main --title "$title" --body "$body"; fi

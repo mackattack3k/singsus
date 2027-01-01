@@ -22,23 +22,52 @@ If the car has no internet it tries again, at most once a minute.
 
 In full screen, -1 and +1 move the lyrics by a line, until the next song.
 
-## Try it in the car
+## How to install
 
-1. `../senstream/.venv/bin/python build.py car CB` makes `build/car`. Each build needs higher letters than the last one installed.
-   Senstream rides on the same part number, so its letters count too.
-2. Put the VBF on a USB stick, and make a folder `Singsus` on the stick for the logs.
-3. Install it with Homebrew: Repositories, Install from USB. Then the stick can come out: the logs stay in the car.
-4. Play a song and open Singsus. Tap it for the full screen.
-5. Afterwards put the stick in and open Singsus for ten seconds. The logs of the last runs land on it. No titles are in them.
+You need a Sensus **IHU 3.2** with [Homebrew](https://github.com/aaayd/SPAppstore).
+
+1. Put the `.vbf` of the newest release under [Releases](https://github.com/mackattack3k/singsus/releases) on a USB stick.
+2. In the car, open Homebrew, then **Repositories**, **Install from USB**, and pick Singsus.
+3. Play a song and open Singsus. Tap it for the full screen.
+
+Once this repository is public, Homebrew can also fetch it: **Repositories**, **Add repository**, `mackattack3k/singsus@homebrew`.
+
+## Logs
+
+Make a folder `Singsus` on a USB stick, put it in and open Singsus for ten seconds. The logs of the last runs land on it, also of those
+without the stick. No titles are in them.
 
 **Radio, to find where its text is:** make a folder `radio` inside `Singsus` on the stick. Play a station that shows the song, open Singsus,
 write down what the car shows, and wait two minutes. `radio1.bin` and `radio2.bin` are then a copy of the radio program's memory. Do not publish them.
 
 ## Test
 
-    python3 tests/run.py                                        the reading, the clock and the lyrics, on this computer
-    ../senstream/.venv/bin/python build.py package              the app folder for the unit
-    ../senstream/.venv/bin/python tests/emulate.py              the real ARM program with a made-up unit around it
+    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt      once; also needs cc and ar
+    .venv/bin/python tests/run.py                                           the reading, the clock and the lyrics, on this computer
+    .venv/bin/python tests/release_test.py                                  the next version, and the page in Homebrew
+    .venv/bin/python build.py package                                       the app folder for the unit
+    .venv/bin/python tests/emulate.py                                       the real ARM program with a made-up unit around it
+
+`build.py car CC` makes `build/car`, a VBF for a USB stick. Each build needs higher letters than the last one installed. Senstream rides on
+the same part number, so its letters may count too. Releases have those that follow from `Version`: CC for 3, CD for 4.
+
+GitHub does not have the unit's own code, so the emulator there only checks that the app refuses to read another build. To check the
+reading too, set `WATCHER_CODE` and `AUTO_CODE` to files with the 64 bytes that `src/playing.h` names.
+
+## Changes and releases
+
+Every change is a pull request, titled as a conventional commit (`feat: ...`, `fix: ...`) and squashed. GitHub builds and tests each one.
+Pull requests leave the version in `app.conf` alone.
+
+After each merge, a pull request `chore: release X.Y.Z` is opened or updated (`tools/release.py`): `feat` raises the minor number, `fix` and
+`perf` the patch. Its checks publish the car file as a release candidate, `vX.Y.Z-rc.N`, to try first. When it is merged, the package that
+was tested is published under Releases, with a checksum. It is opened as a GitHub App: the variable `RELEASE_APP_CLIENT_ID` and the
+secret `RELEASE_APP_KEY`.
+
+While the repository is private it stops there. When it is public, the release is also added to `spappstore.json`, the list that Homebrew
+reads: on the branch `homebrew`, and on `main`, where Discover looks, by a pull request of its own.
+
+Singsus's page in Homebrew is `pages/0x000000E9`, with the pictures in `docs/screenshots` (`tools/preview.py`).
 
 ## Plan
 
