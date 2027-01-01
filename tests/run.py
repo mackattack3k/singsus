@@ -40,7 +40,7 @@ class Lrclib(http.server.BaseHTTPRequestHandler):
 h = 2166136261
 for _ in range(64): h = h * 16777619 & 0xFFFFFFFF         # the checksum of 64 zeros, which stand in for the unit's code
 exe = os.path.join(out, "playing_test")
-subprocess.check_call(FLAGS + ["-DCODE_SUM=%du" % h, "-DAUTO_SUM=%du" % h, "-o", exe] + [os.path.join(HERE, *p) for p in (("tests", "playing_test.c"), ("src", "playing.c"), ("src", "util.c"))])
+subprocess.check_call(FLAGS + ["-DCODE_SUM=%du" % h, "-DAUTO_SUM=%du" % h, "-DCAR_SUM=%du" % h, "-o", exe] + [os.path.join(HERE, *p) for p in (("tests", "playing_test.c"), ("src", "playing.c"), ("src", "util.c"))])
 bad = subprocess.call([exe])
 
 lib = os.path.join(out, "bearssl.a")

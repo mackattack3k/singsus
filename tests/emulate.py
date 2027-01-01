@@ -34,7 +34,7 @@ def code_for(wanted):
 
 
 sums = dict(re.findall(r"#define (\w+_SUM) (0x\w+)u", open(os.path.join(HERE, "src", "playing.h")).read()))
-watcher_code, auto_code = (bytes(64) if OTHER else code_for(int(sums[k], 16)) for k in ("CODE_SUM", "AUTO_SUM"))
+watcher_code, auto_code, car_code = (bytes(64) if OTHER else code_for(int(sums[k], 16)) for k in ("CODE_SUM", "AUTO_SUM", "CAR_SUM"))
 shutil.rmtree(UNIT, ignore_errors=True)
 shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(os.path.join(STICK, "radio"))
 SETTINGS = os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "data", "settings.txt")
@@ -112,6 +112,21 @@ class Auto:                                              # AndroidAuto.exe
     def song(cls, state, *texts):                        # artist, title, album
         cls.on = True; struct.pack_into("<I", cls.memory, 4, state)
         for i, t in enumerate(texts): struct.pack_into("<I", cls.memory, 0x14 + 8 * i, 0x500100 + 0x200 * i); b = t.encode("utf-16le") + b"\0\0"; cls.memory[0x10C + 0x200 * i:0x10C + 0x200 * i + len(b)] = b
+
+
+class Car:                                               # HMIManager.exe
+    memory, reads = bytearray(8192), 0                    # at 0x37F2000
+    put = classmethod(lambda c, at, v: struct.pack_into("<I", c.memory, at, v))
+
+    @classmethod
+    def text(cls, at, t): b = t.encode("utf-16le"); cls.memory[at:at + 200] = bytes(200); cls.memory[at + 12:at + 12 + len(b)] = b
+
+    @classmethod
+    def song(cls, *texts):                               # source, artist, album, title
+        cls.put(0x16C, 0x203F5AC); cls.put(0x174, 0x37F2F00); cls.text(0xF00, "DIM_SoundArea"); cls.put(0x1B4, 0x37F2400)
+        for i, t in enumerate(texts):
+            for at, v in ((0x404 + 24 * i, 0x37F2418 + 24 * i), (0x410 + 24 * i, 0x37F2600 + 40 * i), (0x610 + 40 * i, 0x37F216C), (0x618 + 40 * i, 0x37F3000 + 256 * i)): cls.put(at, v)
+            cls.text(0x1000 + 256 * i, t)
 
 
 class Net: names, rules = [], 0
@@ -230,6 +245,11 @@ def on_call(_uc, at, _s, _):
             for a0, b in ((0x3BFC0, auto_code), (0x1AB054, struct.pack("<I", 0x500000 if Auto.on else 0)), (0x500000, Auto.memory)):
                 if a0 <= at0 and at0 + n0 <= a0 + len(b): uc.mem_write(arg(2), bytes(b[at0 - a0:at0 - a0 + n0])); w32(arg(4), n0); r = 1
             uc.reg_write(R[0], r); return
+        if who == "HMIManager.exe":
+            assert at0 == 0x203F5AC or 0x3000000 <= at0 < 0x4000000, "a place that is not known: %x" % at0
+            for a0, b in ((0x203F5AC, car_code), (0x37F2000, Car.memory)):
+                if a0 <= at0 and at0 + n0 <= a0 + len(b): uc.mem_write(arg(2), bytes(b[at0 - a0:at0 - a0 + n0])); w32(arg(4), n0); r = 1
+            Car.reads += at0 != 0x203F5AC; uc.reg_write(R[0], r); return
         if who == "gone.exe": uc.reg_write(R[0], 0); return
         assert who == "NEventWatcher.exe", "another program is read"
         if Unit.playing: struct.pack_into("<I", Unit.state, 0x10, int(now - Unit.start) // 1000 * 1000)
@@ -306,10 +326,10 @@ slot("smaller()"); slot("bigger()"); go(100); check("and again", props["textSize
 def drive(level): call(u32(u32(Unit.listener) + 8), Unit.listener, level, int(level > 0)); go(200)
 Unit.song("Sång på svenska", "Någon", 200000, 0); Unit.start, Unit.playing = now, True; go(4500)
 if OTHER:
-    Auto.song(2, "Bilbandet", "Vägen hem", "Skivan"); go(6000)
-    check("other software in the unit: nothing is read, and the screen says so", Unit.reads == 0 and not props["title"] and props["details"].count("other software") == 2)
+    Auto.song(2, "Bilbandet", "Vägen hem", "Skivan"); Car.song("Senstream", "Bilbandet", "Skivan", "Vägen hem"); go(6000)
+    check("other software in the unit: nothing is read, and the screen says so", Unit.reads == Car.reads == 0 and not props["title"] and props["details"].count("other software") == 3)
 else:
-    check("CarPlay: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon") and props["details"].count("ready") == 2)
+    check("CarPlay: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon") and props["details"].count("ready") == 3)
     check("the time follows: " + props["time"], props["time"] in ("CarPlay  0:04 / 3:20", "CarPlay  0:05 / 3:20"))
     check("LRCLIB is asked for, after leave from the firewall: %s" % Net.names[:1], Net.names[:1] == ["lrclib.net"] and Net.rules == 2)
     check("no connection: it says so", "Trying again" in props["message"])
@@ -319,6 +339,12 @@ else:
     Auto.song(3, "Bilbandet", "Vägen hem", "Skivan"); go(500); check("Android Auto is there but paused: CarPlay stays", props["title"] == "Sång på svenska")
     Unit.playing = False; struct.pack_into("<I", Unit.state, 0x350, 2); go(300); t = props["time"]; go(3000)
     check("a pause holds the time, and it stays with CarPlay: " + t, props["time"] == t and "paused" in t)
+    Car.song("CarPlay", "Någon", "Album", "Sång på svenska"); go(2500); check("the car has the song that is paused: it stays paused", props["time"] == t)
+    Car.song("FM-radio", "", "", "87.5 MHz"); go(300); check("a radio station is no song", props["title"] == "Sång på svenska")
+    Car.song("Senstream", "Bilbandet", "Skivan", "Från appen"); go(2300)
+    check("another app plays: " + props["time"], (props["title"], props["artist"], props["time"]) == ("Från appen", "Bilbandet", "Car  0:02 since it began"))
+    struct.pack_into("<I", Unit.state, 0x350, 1); go(300); check("CarPlay plays: it knows more than the car", props["title"] == "Sång på svenska")
+    struct.pack_into("<I", Unit.state, 0x350, 2); Car.song("", "", "", ""); go(300); check("nothing plays: the song that is paused is back", props["title"] == "Sång på svenska" and "paused" in props["time"])
     slot("full()"); check("a tap asks for the full screen", full == 1)
     slot("notifyWillSetWidgetState()"); layout = (0, 0, 768, 1024, 0, 0, 4); slot("notifyDidSetWidgetState()"); go(300)
     check("the full screen is taken", (props["safeWidth"], props["safeHeight"], props["small"]) == (768, 1024, 0))

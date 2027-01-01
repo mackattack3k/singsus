@@ -16,6 +16,30 @@ static int auto_rd(u32 at, void *to, u32 n)
 }
 static void put(u32 at, u32 v) { memcpy(auto_mem + at, &v, 4); }
 static void say(int which, u32 at, const char *s) { put(0x10 + 8 * (u32)which + 4, 0x500000 + at); utf16_of((u16 *)(auto_mem + at + 12), 300, s); }
+/* HMIManager.exe: the object at 0x37F216C, its variables and their texts behind it */
+static u8 car_mem[8192];                               /* at 0x37F2000 */
+static int car_reads;
+static int car_rd(u32 at, void *to, u32 n)
+{
+  car_reads++;
+  if (at == CAR_CODE) { memset(to, 0, n); return 1; }
+  if (at < 0x37F2000 || at + n > 0x37F2000 + sizeof car_mem) return 0;
+  memcpy(to, car_mem + (at - 0x37F2000), n);
+  return 1;
+}
+static void car_put(u32 at, u32 v) { memcpy(car_mem + at, &v, 4); }
+static void car_text(u32 at, const char *s) { memset(car_mem + at, 0, 200); utf16_of((u16 *)(car_mem + at + 12), 90, s); }
+static void car_say(const char *source, const char *artist, const char *album, const char *title)
+{
+  const char *t[4] = { source, artist, album, title };
+  for (u32 i = 0; i < 4; i++) car_text(0x1000 + 256 * i, t[i]);
+}
+static void car_make(void)
+{
+  car_put(0x100, CAR_CODE);                            /* the same number, but not the object */
+  car_put(0x16C, CAR_CODE); car_put(0x174, 0x37F2F00); car_text(0xF00, "DIM_SoundArea"); car_put(0x16C + 0x48, 0x37F2400);
+  for (u32 i = 0; i < 4; i++) { car_put(0x400 + 24 * i + 4, 0x37F2418 + 24 * i); car_put(0x400 + 24 * i + 16, 0x37F2600 + 40 * i); car_put(0x600 + 40 * i + 16, 0x37F216C); car_put(0x600 + 40 * i + 24, 0x37F3000 + 256 * i); }
+}
 static int rd(u32 at, void *to, u32 n)
 {
   if (broken) return 0;
@@ -63,6 +87,23 @@ int main(void)
   say(1, 0x200, "Next"); IS(auto_read(&a, auto_rd, 95000), 5); IS(playing_ms(&a, 95500), 500);
   memset(auto_mem + 0xFE0, 1, 32); put(0x1C, 0x500000 + 0xFE0 - 12); auto_read(&a, auto_rd, 96000); IS(str_eq(a.text[TEXT_TITLE], "Next"), 1);              /* runs out of what can be read */
   manager = 0x900000; IS(auto_read(&a, auto_rd, 97000), 0);                                                              /* given back */
+  static playing c;
+  u32 now = 0;
+  IS(car_known(car_rd), WATCH_OK);
+  for (; now < 2000; now += 100) IS(car_read(&c, car_rd, now), 0);                                                         /* the object is not there yet */
+  car_make(); car_say("FM-radio", "", "", "87.5 MHz"); car_reads = 0;
+  IS(car_read(&c, car_rd, now), 0); IS(car_reads, 0);                                                                      /* not at once again */
+  for (now += 10000; now < 14000; now += 100) car_read(&c, car_rd, now);
+  IS(c.text[TEXT_TITLE][0], 0); IS(c.status, 0);                                                                           /* a station is not a song */
+  car_say("Senstream", "Någon", "Skiva", "Sång"); IS(car_read(&c, car_rd, 20000), 7);
+  IS(str_eq(c.text[TEXT_TITLE], "Sång"), 1); IS(str_eq(c.text[TEXT_ARTIST], "Någon"), 1); IS(str_eq(c.text[TEXT_ALBUM], "Skiva"), 1); IS(playing_ms(&c, 23000), 3000);
+  IS(car_read(&c, car_rd, 23000), 0);
+  car_say("Senstream", "Någon", "Skiva", "Next"); IS(car_read(&c, car_rd, 30000), 5); IS(playing_ms(&c, 30500), 500);
+  car_put(0x600 + 16, 0); car_say("x", "x", "x", "x"); IS(car_read(&c, car_rd, 31000), 0); IS(str_eq(c.text[TEXT_TITLE], "Next"), 1); car_put(0x600 + 16, 0x37F216C);      /* a variable of another object */
+  car_say("", "", "", ""); IS(car_read(&c, car_rd, 32000), 7); IS(c.status, 0);                                            /* nothing plays */
+  car_put(0x16C, 0); IS(car_read(&c, car_rd, 33000), 0); car_put(0x16C, CAR_CODE); car_say("Senstream", "Någon", "", "Back");
+  for (now = 33100; now < 35000; now += 100) car_read(&c, car_rd, now);
+  IS(str_eq(c.text[TEXT_TITLE], "Back"), 1);                                                                               /* gone, and found again */
   if (!bad) puts("ok");
   return bad;
 }

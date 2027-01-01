@@ -1,8 +1,9 @@
 /* song.c - picks the source and gets the lyrics.
  *
- *   NEventWatcher.exe, AndroidAuto.exe -> watcher.c -> now_playing() -> [lyrics thread]: LRCLIB -> have
+ *   NEventWatcher.exe, AndroidAuto.exe, HMIManager.exe -> watcher.c -> now_playing() -> [lyrics thread]: LRCLIB -> have
  *
- * The one that plays wins. If both or none do, it stays with the one it had. */
+ * The one that plays wins. If both or none do, it stays with the one it had. The car itself knows less than the phone, so it counts only if
+ * no phone plays, and not if it has the song that the phone paused. */
 #include "unit.h"
 #include "song.h"
 #include "watcher.h"
@@ -18,19 +19,21 @@ static volatile int stop;                              /* another song has begun
 /* ---- what plays. With the lock ---- */
 static void now_playing(song *s, track *t)
 {
-  static playing p[2];
+  static playing p[FROMS - FROM_CARPLAY];
   static int last;
   u32 now = GetTickCount();
   int there[FROMS] = { 0 }, on[FROMS] = { 0 }, count = 0, one = 0;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < FROMS - FROM_CARPLAY; i++) {
     watcher_tell(i, &p[i]);
     there[FROM_CARPLAY + i] = p[i].watch == WATCH_OK && p[i].text[TEXT_TITLE][0];
     on[FROM_CARPLAY + i] = there[FROM_CARPLAY + i] && p[i].status == 1;
   }
+  for (int i = FROM_CARPLAY; i < FROM_CAR; i++)
+    if (on[i] || (there[i] && str_eq(p[i - FROM_CARPLAY].text[TEXT_TITLE], p[FROM_CAR - FROM_CARPLAY].text[TEXT_TITLE]))) there[FROM_CAR] = on[FROM_CAR] = 0;
   for (int i = 1; i < FROMS; i++) if (on[i]) { count++; one = i; }
   if (count == 1 || (count && !on[last])) last = one;
   if (!there[last]) { last = FROM_NOTHING; for (int i = 1; i < FROMS && !last; i++) if (there[i]) last = i; }
-  s->from = last; s->on = on[last]; s->counted = last == FROM_AUTO; s->at = 0;
+  s->from = last; s->on = on[last]; s->counted = last == FROM_AUTO || last == FROM_CAR; s->at = 0;
   memset(t, 0, sizeof *t);
   if (last) {
     const playing *q = &p[last - FROM_CARPLAY];
@@ -104,7 +107,7 @@ static void fetcher(void *unused)
     if (new_one) { want = t; stop = 0; shift = 0; }
     want.length = t.length; str_copy(want.album, sizeof want.album, t.album);
     lock_out(&lk);
-    if (new_one) { since = now; again = now; wait = 0; state = t.title[0] ? LYRICS_ASKING : LYRICS_NONE; if (s.from) LOG("[song] another one, from %s", s.from == FROM_CARPLAY ? "CarPlay" : "Android Auto"); }
+    if (new_one) { since = now; again = now; wait = 0; state = t.title[0] ? LYRICS_ASKING : LYRICS_NONE; if (s.from) LOG("[song] another one, from %s", s.from == FROM_CARPLAY ? "CarPlay" : s.from == FROM_AUTO ? "Android Auto" : "the car"); }
     if (state != LYRICS_ASKING && state != LYRICS_OFFLINE) continue;
     /* the title, the artist and the length may come one after the other */
     if (now - since < 1000 || (!t.length && now - since < 4000) || now - again < wait || !s.on) continue;

@@ -10,6 +10,7 @@ static int known(read_fn rd, u32 at, u32 sum)
 }
 int playing_known(read_fn rd) { return known(rd, AT_CODE, CODE_SUM); }
 int auto_known(read_fn rd) { return known(rd, AUTO_CODE, AUTO_SUM); }
+int car_known(read_fn rd) { return known(rd, CAR_CODE, CAR_SUM); }
 
 static u32 word(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
 
@@ -70,22 +71,62 @@ whole:
   return 1;
 }
 
-int auto_read(playing *p, read_fn rd, u32 now)
+/* for the sources that tell no time: it is counted from when the song changed. t: artist, title, album */
+static int counted(playing *p, char t[3][TEXT_SIZE], u32 status, u32 now)
 {
-  static const u8 WHICH[3] = { TEXT_ARTIST, TEXT_TITLE, TEXT_ALBUM };      /* their order there */
-  static char t[3][TEXT_SIZE], again[TEXT_SIZE];
-  u32 at, m[10];
-  int news = 0;
-  if (!rd(AUTO_MANAGER, &at, 4)) return -1;
-  if (!at) return 0;                                   /* no phone yet */
-  if (!rd(at, m, sizeof m)) return 0;
-  for (int i = 0; i < 3; i++) if (!letters(rd, m[4 + 2 * i + 1], t[i]) || !letters(rd, m[4 + 2 * i + 1], again) || !str_eq(t[i], again)) return 0;
-  u32 status = m[1] == 2 ? 1 : m[1] == 3 ? 2 : 0;      /* there 1 is stopped, 2 playing, 3 paused */
-  int other = !str_eq(t[1], p->text[TEXT_TITLE]) || !str_eq(t[0], p->text[TEXT_ARTIST]);
+  static const u8 WHICH[3] = { TEXT_ARTIST, TEXT_TITLE, TEXT_ALBUM };
+  int news = 0, other = !str_eq(t[1], p->text[TEXT_TITLE]) || !str_eq(t[0], p->text[TEXT_ARTIST]);
   if (other) { p->elapsed = 0; p->told_at = now; p->updates++; news |= 4; }
   for (int i = 0; i < 3; i++) if (!str_eq(t[i], p->text[WHICH[i]])) { str_copy(p->text[WHICH[i]], TEXT_SIZE, t[i]); news |= 1; }
   if (status != p->status) { if (!other) { p->elapsed = playing_ms(p, now); p->told_at = now; } p->status = status; news |= 2; }
   return news;
+}
+
+int auto_read(playing *p, read_fn rd, u32 now)
+{
+  static char t[3][TEXT_SIZE], again[TEXT_SIZE];
+  u32 at, m[10];
+  if (!rd(AUTO_MANAGER, &at, 4)) return -1;
+  if (!at) return 0;                                   /* no phone yet */
+  if (!rd(at, m, sizeof m)) return 0;
+  for (int i = 0; i < 3; i++) if (!letters(rd, m[4 + 2 * i + 1], t[i]) || !letters(rd, m[4 + 2 * i + 1], again) || !str_eq(t[i], again)) return 0;
+  return counted(p, t, m[1] == 2 ? 1 : m[1] == 3 ? 2 : 0, now);      /* there 1 is stopped, 2 playing, 3 paused */
+}
+
+static int is_car(read_fn rd, const u32 *w)            /* w: how the object begins */
+{
+  char name[TEXT_SIZE];
+  return w[0] == CAR_CODE && letters(rd, w[2], name) && str_eq(name, "DIM_SoundArea");
+}
+
+/* 1 MB each time, so that the other sources are not held up. All of it in under two seconds; then, if it was not there, again after ten */
+static u32 car_find(read_fn rd, u32 now)
+{
+  static u32 page[1024], from = CAR_FROM, done;
+  if (from == CAR_TO) { if (now - done < 10000) return 0; from = CAR_FROM; }
+  for (u32 end = from + 0x100000; from < end; from += sizeof page) {
+    if (!rd(from, page, sizeof page)) continue;
+    for (u32 i = 0; i < 1022; i++) if (page[i] == CAR_CODE && is_car(rd, page + i)) { u32 at = from + 4 * i; from = CAR_FROM; return at; }
+  }
+  done = now;
+  return 0;
+}
+
+int car_read(playing *p, read_fn rd, u32 now)
+{
+  static u32 at;
+  static char t[4][TEXT_SIZE], again[TEXT_SIZE];       /* source, artist, album, title. The picture is of no use */
+  static char song[3][TEXT_SIZE];
+  u32 o[19], link[5], v[7];
+  if (!at && !(at = car_find(rd, now))) return 0;
+  if (!rd(at, o, sizeof o) || !is_car(rd, o)) { at = 0; return 0; }
+  for (u32 i = 0, next = o[18]; i < 4; i++, next = link[1]) {      /* a list of its variables. Each points back at it */
+    if (!rd(next, link, sizeof link) || !rd(link[4], v, sizeof v) || v[4] != at) return 0;
+    if (!letters(rd, v[6], t[i]) || !letters(rd, v[6], again) || !str_eq(t[i], again)) return 0;
+  }
+  int is_song = t[1][0] && t[3][0];
+  str_copy(song[0], TEXT_SIZE, is_song ? t[1] : ""); str_copy(song[1], TEXT_SIZE, is_song ? t[3] : ""); str_copy(song[2], TEXT_SIZE, is_song ? t[2] : "");
+  return counted(p, song, (u32)is_song, now);
 }
 
 u32 playing_ms(const playing *p, u32 now)

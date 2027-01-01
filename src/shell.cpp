@@ -213,16 +213,16 @@ private:
   /* ten times a second */
   void onBeat()
   {
-    static playing p, a;
+    static playing p, a, c;
     static song s;
     static char before[1700], t[1700];
     permit_beat();                                     /* also while hidden: the lyrics may be on their way */
     if (!allowed) return;
-    watcher_tell(0, &p); watcher_tell(1, &a);
+    watcher_tell(0, &p); watcher_tell(1, &a); watcher_tell(2, &c);
     song_tell(&s);
     static const char *const WATCH[] = { "looking", "not running", "other software than IHU 3.2", "cannot be read", "ready" };
-    static const char *const FROM[] = { "", "CarPlay", "Android Auto" };
-    static const char *const LYRICS[] = { "Play a song over CarPlay or Android Auto", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
+    static const char *const FROM[] = { "", "CarPlay", "Android Auto", "Car" };
+    static const char *const LYRICS[] = { "Play a song in the car", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
     put("title", s.title); put("artist", s.artist);
     bool held = g_settings.parked && car_moving && s.from;      /* the song goes on, so the lyrics are at the right place afterwards */
     put("message", held ? "The lyrics show only while parked" : LYRICS[s.lyrics]);
@@ -231,7 +231,7 @@ private:
     if (s.length) fmt(t + n, sizeof t - n, " / %d:%02d", s.length / 60000, s.length / 1000 % 60);
     else if (s.counted) fmt(t + n, sizeof t - n, " since it began");
     put("time", s.from ? t : "");
-    fmt(t, sizeof t, "CarPlay: %s, %u updates of the time. Android Auto: %s", WATCH[p.watch], p.updates, WATCH[a.watch]);
+    fmt(t, sizeof t, "CarPlay: %s, %u updates of the time. Android Auto: %s. Car: %s", WATCH[p.watch], p.updates, WATCH[a.watch], WATCH[c.watch]);
     put("details", t);
     fmt(t, sizeof t, "%s|%d|%s|%s", s.title, held ? -1 : s.lyrics, s.line[1], s.line[2]);
     if (!str_eq(t, before)) { str_copy(before, sizeof before, t); view->quickWindow()->update(); }

@@ -31,7 +31,8 @@ Made on a Mac with the app's own screen (`tools/preview.py`). The song is Amazin
 |---|---|---|
 | CarPlay, any music app | yes, they follow the song | yes |
 | Android Auto, any music app | yes, if you start the song from the beginning. If not, move them with the buttons | not yet |
-| Radio, Bluetooth, USB | no | |
+| Another app in the car, Bluetooth, USB | maybe: if the car shows both the title and the artist in the driver display. Start the song from the beginning here too | not yet |
+| Radio | the same, if the station sends the title and the artist | not yet |
 
 ## How to install
 
@@ -72,12 +73,12 @@ Singsus is then on the **Apps** tab: tap **Install**.
 
 | It says | What it means |
 |---|---|
-| Play a song over CarPlay... | Singsus sees no song. Check that it plays over CarPlay or Android Auto, and not over Bluetooth |
+| Play a song in the car | Singsus sees no song. Over CarPlay and Android Auto it sees every song, from others only what has both a title and an artist |
 | No synced lyrics for this song | The song is not in [LRCLIB](https://lrclib.net), or only without times. Anyone can add lyrics to it |
 | Instrumental | LRCLIB says that nobody sings in it |
 | The lyrics cannot be fetched... | The car has no internet, or LRCLIB does not answer. It tries again by itself |
 
-The small grey text in the full screen says if Singsus can read CarPlay and Android Auto in your car. If it says "other software", your unit
+The small grey text in the full screen says if Singsus can read CarPlay, Android Auto and the car's own menus (Car) in your car. If it says "other software", your unit
 has another version than the one Singsus knows, and it reads nothing.
 
 ### Logs
@@ -97,7 +98,10 @@ the build those places are known for. On other software it says so and reads not
 The lyrics come from [LRCLIB](https://lrclib.net) (`src/lyrics.c`). It is sent the title, artist, album and length of each song, and nothing about you or the car.
 If the car has no internet it tries again, at most once a minute.
 
-Android Auto gives the unit the time in the song, but the unit does not keep it. So there it is counted from when the title changes.
+For everything else there is `HMIManager.exe`, which draws the menus. It keeps the source, artist, album and title that it sends to the driver display,
+whatever has the car's sound. It is used when neither phone program plays. This was found with an emulator and a test app, and is not tried in a car.
+
+Android Auto gives the unit the time in the song, but the unit does not keep it, and `HMIManager.exe` has no time at all. So there it is counted from when the title changes.
 
 ## Test
 

@@ -1,4 +1,4 @@
-/* watcher.c - looks into NEventWatcher.exe and AndroidAuto.exe ten times a second (playing.h), one after the other. Only reads. The log gets lengths and times, never a title:
+/* watcher.c - looks into NEventWatcher.exe, AndroidAuto.exe and HMIManager.exe ten times a second (playing.h), one after the other. Only reads. The log gets lengths and times, never a title:
  * other apps can read it. */
 #include "unit.h"
 #include "watcher.h"
@@ -12,7 +12,9 @@ static DWORD target;                                   /* the program that is re
 static lock lk;
 static volatile int ready;                             /* toolhelp.dll is there */
 typedef struct { const char *program, *name; int (*known)(read_fn); int (*read)(playing *, read_fn, u32); DWORD id; int before; u32 looked; playing own, shown; } source;
-static source all[2] = { { "NEventWatcher.exe", "CarPlay", playing_known, playing_read, 0, -1, 0, { 0 }, { 0 } }, { "AndroidAuto.exe", "Android Auto", auto_known, auto_read, 0, -1, 0, { 0 }, { 0 } } };
+#define SOURCES 3
+static source all[SOURCES] = { { "NEventWatcher.exe", "CarPlay", playing_known, playing_read, 0, -1, 0, { 0 }, { 0 } }, { "AndroidAuto.exe", "Android Auto", auto_known, auto_read, 0, -1, 0, { 0 }, { 0 } },
+                                      { "HMIManager.exe", "the car", car_known, car_read, 0, -1, 0, { 0 }, { 0 } } };
 
 static int rd(u32 at, void *to, u32 n) { DWORD got = 0; return peek(target, (const void *)(size_t)at, to, n, &got) && got == n; }
 
@@ -85,9 +87,9 @@ static DWORD watch(void *unused)
   HANDLE d = dll_load("toolhelp.dll");
   snapshot = dll_function(d, "CreateToolhelp32Snapshot"); snapshot_end = dll_function(d, "CloseToolhelp32Snapshot");
   first = dll_function(d, "Process32First"); next = dll_function(d, "Process32Next"); peek = dll_function(d, "Toolhelp32ReadProcessMemory");
-  if (!snapshot || !snapshot_end || !first || !next || !peek) { state(&all[0], WATCH_NO_READ); state(&all[1], WATCH_NO_READ); return 0; }
+  if (!snapshot || !snapshot_end || !first || !next || !peek) { for (int i = 0; i < SOURCES; i++) state(&all[i], WATCH_NO_READ); return 0; }
   __atomic_store_n(&ready, 1, __ATOMIC_RELEASE);
-  for (;; Sleep(100)) for (int i = 0; i < 2; i++) look(&all[i]);
+  for (;; Sleep(100)) for (int i = 0; i < SOURCES; i++) look(&all[i]);
 }
 
 void watcher_start(void) { lock_init(&lk); lock_init(&list_lock); thread_start("watcher", watch, 0, 0, 251); }
