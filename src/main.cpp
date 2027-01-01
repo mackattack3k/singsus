@@ -1,4 +1,4 @@
-/* main.cpp - Singalong.exe, started by QtArbiter when the app's tile is opened.
+/* main.cpp - Singsus.exe, started by QtArbiter when the app's tile is opened.
  *
  * It registers with the unit under the ID on its command line (args.h), shows qml\main.qml with the unit's own Qt 5.1, answers the
  * HMI (shell.cpp), and reads what plays on a thread of its own (watcher.c). The start-up is from aaayd's apps, which run in cars. */
@@ -30,7 +30,7 @@ extern "C" int ihu_main(void)
   g_data = data;
   log_start(L"view");
   args_get(&args);
-  LOG("[view] Singalong " APP_VERSION " in %S, %d arguments; ihu_main at %x", dir, args.argc - 1, (unsigned)ihu_main);
+  LOG("[view] Singsus " APP_VERSION " in %S, %d arguments; ihu_main at %x", dir, args.argc - 1, (unsigned)ihu_main);
   log_run();
   os_start();
   net_start();

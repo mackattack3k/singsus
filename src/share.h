@@ -1,4 +1,4 @@
-/* share.h - the song that plays, for other apps on the unit: a named piece of memory, never a file. Singalong shows the lyrics with it
+/* share.h - the song that plays, for other apps on the unit: a named piece of memory, never a file. Singsus shows the lyrics with it
  * and has a copy of this file. Who changes the layout changes the name. */
 #pragma once
 #define SHARE_NAME L"SENSTREAM_SONG_1"

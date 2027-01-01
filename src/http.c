@@ -222,7 +222,7 @@ static int try_once(http *h, const char *method, const char *path, const char *h
   if (!q) return -1;
   n = fmt(q, (int)size, "%s %s%s HTTP/1.1\r\nHost: %s", method, h->at.base, path, h->at.host);
   if (h->at.port != (h->at.tls ? 443 : 80)) n += fmt(q + n, (int)size - n, ":%d", h->at.port);
-  n += fmt(q + n, (int)size - n, "\r\nUser-Agent: Singalong/" APP_VERSION "\r\nAccept: */*\r\n%s", headers);
+  n += fmt(q + n, (int)size - n, "\r\nUser-Agent: Singsus/" APP_VERSION "\r\nAccept: */*\r\n%s", headers);
   if (body) n += fmt(q + n, (int)size - n, "Content-Type: application/json\r\n");
   if (body || method[0] == 'P') n += fmt(q + n, (int)size - n, "Content-Length: %u\r\n", body ? (u32)strlen(body) : 0u);
   n += fmt(q + n, (int)size - n, "\r\n%s", body ? body : "");

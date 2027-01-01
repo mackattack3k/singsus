@@ -1,7 +1,7 @@
 /* log.c - the log. From Android Auto+ (aaayd), trimmed. A line goes into memory and a thread takes it to the disk five times a second, so
  * writing one costs no time where it is written. Every run has a file of its own in data\logs; whenever a USB stick with a folder
- * "Singalong" is in, all of them are brought up to date on it.
- * The same lines go to \HDD3\homebrew\logs\Singalong\view.log, the folder all apps share (applog.h). Any app can read that one and it
+ * "Singsus" is in, all of them are brought up to date on it.
+ * The same lines go to \HDD3\homebrew\logs\Singsus\view.log, the folder all apps share (applog.h). Any app can read that one and it
  * may be sent away, so nothing private belongs into a line: no title, server, user or token. */
 #include "unit.h"
 #include "../ihu/thread.h"

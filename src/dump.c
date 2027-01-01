@@ -1,4 +1,4 @@
-/* dump.c - for finding out where the radio keeps its text. Only if a USB stick has a folder \\UH*\\Singalong\\radio: the memory of Radio.exe is
+/* dump.c - for finding out where the radio keeps its text. Only if a USB stick has a folder \\UH*\\Singsus\\radio: the memory of Radio.exe is
  * copied there, twice, a minute apart. Each piece is its address and 4096 bytes. It only reads, and nothing goes anywhere else. */
 #include "unit.h"
 #include "watcher.h"
@@ -10,7 +10,7 @@
 
 static int folder(wchar_t *w)                          /* the sticks are \\UH1, \\UH10 and so on */
 {
-  for (int i = 0; i < 100; i++) { wsprintfW(w, L"\\UH%d\\Singalong\\radio", i); DWORD a = GetFileAttributesW(w); if (a != 0xFFFFFFFFu && a & 0x10) return 1; }
+  for (int i = 0; i < 100; i++) { wsprintfW(w, L"\\UH%d\\Singsus\\radio", i); DWORD a = GetFileAttributesW(w); if (a != 0xFFFFFFFFu && a & 0x10) return 1; }
   return 0;
 }
 static DWORD dump(void *unused)

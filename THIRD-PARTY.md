@@ -1,6 +1,6 @@
 # Third-party parts
 
-Singalong is under the GPL 3.0 (`LICENSE`), as it contains parts of Android Auto+. They came here through [Senstream](https://github.com/mackattack3k/senstream).
+Singsus is under the GPL 3.0 (`LICENSE`), as it contains parts of Android Auto+. They came here through [Senstream](https://github.com/mackattack3k/senstream).
 
 | Part | From | Licence |
 |---|---|---|

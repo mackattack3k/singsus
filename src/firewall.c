@@ -30,7 +30,7 @@ int firewall_permit(int protocol, int port)
   typedef DWORD (*layer_fn)(HANDLE, const fw_sublayer *, void *);
   typedef DWORD (*filter_fn)(HANDLE, const fw_filter *, void *, void *);
   static const u32 high[2] = { 0xffffffffu, 0xffffffffu };
-  static const wchar_t name[] = L"Singalong";
+  static const wchar_t name[] = L"Singsus";
   static HANDLE engine;
   static int done[8], dones;
   for (int i = 0; i < dones; i++) if (done[i] == (protocol << 16 | port)) return 0;

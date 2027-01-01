@@ -5,7 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define APP_FOLDER L"Singalong"                        /* on a USB stick, and in the log folder all apps share */
+#define APP_FOLDER L"Singsus"                        /* on a USB stick, and in the log folder all apps share */
 
 /* ---- log.c ---- */
 enum { LOG_ERROR, LOG_INFO, LOG_DETAIL };

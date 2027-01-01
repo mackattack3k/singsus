@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Singalong for the Sensus head unit.
+"""Build Singsus for the Sensus head unit.
 
   python build.py package    build/pkg: the app folder as it sits on the unit
   python build.py car XX     the same, then build/car: a VBF for a USB stick; XX = version letters, higher than those of the one in the car

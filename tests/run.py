@@ -54,5 +54,5 @@ subprocess.check_call(FLAGS + ['-DAPP_VERSION="test"', "-I", os.path.join(BR, "i
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lrclib); threading.Thread(target=srv.serve_forever, daemon=True).start()
 bad |= subprocess.call([exe, "http://127.0.0.1:%d" % srv.server_port, HERE], stderr=subprocess.DEVNULL)
 path, q, agent = Lrclib.asked[0]
-if (path, q, agent) != ("/api/get", {"track_name": 'Sång på "svenska" & mer', "artist_name": "Någon", "album_name": "Albumet", "duration": "200"}, "Singalong/test"): print("FAIL what LRCLIB is asked:", path, q, agent); bad = 1
+if (path, q, agent) != ("/api/get", {"track_name": 'Sång på "svenska" & mer', "artist_name": "Någon", "album_name": "Albumet", "duration": "200"}, "Singsus/test"): print("FAIL what LRCLIB is asked:", path, q, agent); bad = 1
 sys.exit(bad)

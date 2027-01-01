@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs build/pkg/Singalong.exe, the very file for the unit, in an ARM emulator. Windows CE, Qt and the unit's NEventWatcher.exe are
+"""Runs build/pkg/Singsus.exe, the very file for the unit, in an ARM emulator. Windows CE, Qt and the unit's NEventWatcher.exe are
 stand-ins, so this shows that the program does what it should with them, not that the unit behaves like them. After Senstream's.
 Needs unicorn. WATCHER_CODE: a file with the 64 bytes at 0x2BD87C of a real NEventWatcher.exe, or the app must refuse to read."""
 import os
@@ -11,7 +11,7 @@ from unicorn.arm_const import *
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG, UNIT = os.path.join(HERE, "build", "pkg"), os.path.join(HERE, "build", "emulate")
-STICK = os.path.join(UNIT, "UH1", "Singalong")
+STICK = os.path.join(UNIT, "UH1", "Singsus")
 APP = "\\HDD3\\Qt\\0x000000e9\\app\\"
 STUBS, HEAP, STACKS, STACK, BACK, NEVER = 0x70000000, 0x20000000, 0x60000000, 0x40000, 0x700FFF00, float("inf")
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
@@ -47,7 +47,7 @@ def wstr(a, n=None):
     return (b if n is not None else b[:-2]).decode("utf-16le")
 
 
-exe = open(os.path.join(PKG, "Singalong.exe"), "rb").read()
+exe = open(os.path.join(PKG, "Singsus.exe"), "rb").read()
 pe = struct.unpack_from("<I", exe, 0x3C)[0]; opt = pe + 24
 entry, base = (struct.unpack_from("<I", exe, opt + o)[0] for o in (16, 28))
 uc.mem_map(base, struct.unpack_from("<I", exe, opt + 56)[0] + 0xFFF & ~0xFFF)
@@ -168,7 +168,7 @@ def on_call(_uc, at, _s, _):
         if h not in events: uc.reg_write(R[0], 0); return
         return pause(now + arg(1), lambda: events[h], lambda: 0 if events.__setitem__(h, False) else 258)
     elif n == "CreateMutexW": r = handle(0)
-    elif n == "GetModuleFileNameW": wput(arg(1), APP + "Singalong.exe"); r = len(APP) + 13
+    elif n == "GetModuleFileNameW": wput(arg(1), APP + "Singsus.exe"); r = len(APP) + 11
     elif n in ("GetSystemTime", "GetLocalTime"): uc.mem_write(arg(0), struct.pack("<8H", 2026, 12, 3, 30, 9, 5, 7, 0))
     elif n == "GetLastError": r = last_error
     elif n == "CreateFileW":
@@ -318,7 +318,7 @@ d = open(os.path.join(STICK, "radio", "radio1.bin"), "rb").read()
 check("the radio's memory is on the stick: %d pieces" % (len(d) // 4100), len(d) == 4 * 4100 and d[:4] == struct.pack("<I", 0x1F1000) and d[4:9] == b"radio")
 logs = [f for f in os.listdir(STICK) if f.endswith(".log")]; log = open(os.path.join(STICK, logs[0]), encoding="latin-1").read() if logs else ""
 check("the log is on the stick", "[watcher]" in log)
-check("no title is in it", "svenska" not in log and "Bandet" not in log and "Bilbandet" not in log and "gon" not in log.replace("Singalong", ""))
+check("no title is in it", "svenska" not in log and "Bandet" not in log and "Bilbandet" not in log and "gon" not in log.replace("Singsus", ""))
 check("no error is in it", "ERROR" not in log and "FAILED" not in log)
 print("not answered by the stand-ins:", ", ".join(sorted(x.split("@")[0] for x in strange)))
 sys.exit(wrong > 0)
