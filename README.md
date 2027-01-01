@@ -15,11 +15,11 @@ music app on the phone, for example Spotify or Apple Music. It is an app of its 
 
 ## Screenshots
 
-Made on a Mac with the app's own screen and made-up lyrics (`tools/preview.py`).
+Made on a Mac with the app's own screen (`tools/preview.py`). The song is Amazing Grace, which is too old for copyright.
 
 | Full screen | On the home screen |
 |---|---|
-| <img src="docs/screenshots/full.png" width="360" alt="The title at the top, the line to sing now in big letters, and buttons to move the lyrics"> | <img src="docs/screenshots/small.png" width="360" alt="The line to sing now and the next one"><br><br>**A song without lyrics**<br><br><img src="docs/screenshots/none.png" width="360" alt="No synced lyrics for this song"> |
+| <img src="docs/screenshots/full.png" width="360" alt="The title at the top, the line to sing now in big letters, and buttons to move the lyrics"> | <img src="docs/screenshots/small.png" width="360" alt="The line to sing now and the next one"> |
 
 ## What it works with
 

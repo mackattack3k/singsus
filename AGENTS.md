@@ -7,7 +7,7 @@ What Singsus is, how it works and how to test it: [README.md](README.md).
 People read Singsus's page in Homebrew, in the car. If a change adds or changes something they see, update these in the same pull request:
 
 - `pages/0x000000E9/README.md`, the text of the page
-- the pictures in `docs/screenshots`, if a screen in them looks different now. They come from `tools/preview.py`, with made-up lyrics
+- the pictures in `docs/screenshots`, if a screen in them looks different now. They come from `tools/preview.py`, with a song that is too old for copyright. Never use lyrics that have copyright
 
 Leave `pages/0x000000E9/CHANGELOG.md` alone unless asked to write a `## X.Y.Z` entry by hand. The release pull request fills it in otherwise.
 

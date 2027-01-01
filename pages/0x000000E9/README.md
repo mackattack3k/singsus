@@ -4,7 +4,6 @@
 
 ![Full screen](../../docs/screenshots/full.png)
 ![On the home screen](../../docs/screenshots/small.png)
-![A song without lyrics](../../docs/screenshots/none.png)
 
 ## Getting started
 
@@ -33,4 +32,4 @@
 
 ---
 
-By mackattack3k, under the GPL 3.0. Not made or endorsed by Volvo, Apple, Google, Spotify or LRCLIB. The screenshots were made on a computer, with made-up lyrics.
+By mackattack3k, under the GPL 3.0. Not made or endorsed by Volvo, Apple, Google, Spotify or LRCLIB. The screenshots were made on a computer.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the pictures in docs/screenshots with the app's own screen and made-up lyrics. Needs PySide6-Essentials.
+"""Draws the pictures in docs/screenshots with the app's own screen and a song that is too old for copyright. Needs PySide6-Essentials.
 
     python tools/preview.py"""
 import os
@@ -8,17 +8,16 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickView
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SONG = dict(title="Made-up Song", artist="The Test Tones", time="CarPlay  1:12 / 3:24", line0="This is the line that was just sung",
-            line1="And this is the one to sing now", line2="Here is what comes after it", line3="And then there is one more")
+SONG = dict(title="Amazing Grace", artist="John Newton", time="CarPlay  1:12 / 3:24", line0="Amazing grace! How sweet the sound",
+            line1="That saved a wretch like me!", line2="I once was lost, but now am found", line3="Was blind, but now I see")
 VIEWS = {"full": dict(safeX=0, safeY=0, safeWidth=768, safeHeight=1024, freeY=0, small=0), "small": dict(safeX=8, safeY=320, safeWidth=748, safeHeight=576, freeY=499, small=1)}
-VIEWS["none"] = dict(VIEWS["small"], message="No synced lyrics for this song")
 app, view, left = QGuiApplication([]), QQuickView(), list(VIEWS)
 view.setSource(QUrl.fromLocalFile(os.path.join(HERE, "qml", "main.qml")))
 view.resize(768, 1024)
 
 
 def show():
-    for k, v in {**SONG, "message": "", **VIEWS[left[0]]}.items(): view.rootObject().setProperty(k, v)
+    for k, v in {**SONG, **VIEWS[left[0]]}.items(): view.rootObject().setProperty(k, v)
     QTimer.singleShot(500, keep)
 
 
