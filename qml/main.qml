@@ -144,7 +144,14 @@ Item {
                     }
                 }
             }
-            Text { x: 32; y: 630; width: parent.width - 64; text: "The lyrics are this big"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
+            Rectangle { x: 32; y: 584; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Column {                              // the same sizes, colours and lines as in the full screen
+                x: 32; y: 620; width: parent.width - 64; spacing: 36
+                Text { visible: plane.textSize < 2; text: "The line before"; color: "#565c6b"; font.pixelSize: plane.rest }
+                Text { width: parent.width; text: "The line to sing"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
+                Text { text: "The next line"; color: "#8a90a0"; font.pixelSize: plane.next }
+                Text { visible: plane.textSize < 2; text: "And the one after that"; color: "#565c6b"; font.pixelSize: plane.rest }
+            }
         }
     }
 }

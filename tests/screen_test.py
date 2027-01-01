@@ -51,7 +51,11 @@ put(**SMALL); check("in the small view too", not shows("A third") and shows("Gue
 put(**FULL, message="No synced lyrics for this song"); check("nor does a song without lyrics", not shows("A third")); put(message="", hideSong=0, title="")
 put(hideSong=1); check("no song: nothing to guess", not shows("Guess")); put(hideSong=0, title="The Title")
 tap(669, 58); tap(700, 355); check("only while parked", asked[2:] == ["parked"] and page.property("parkedOnly") == 1)
-tap(560, 510); tap(690, 510); tap(690, 510); check("the size goes down and up", asked[3:] == ["smaller", "bigger", "bigger"] and page.property("textSize") == 2); tap(669, 58)
+tap(560, 510); tap(690, 510); tap(690, 510); check("the size goes down and up", asked[3:] == ["smaller", "bigger", "bigger"] and page.property("textSize") == 2); 
+for size in range(3):
+    put(textSize=size); picture("settings%d" % size); mine = {t[0]: t for t in texts()}
+    check("size %d: the preview has the lines that the full screen has, and they fit" % size, ("The line before" in mine) == (size < 2) and "The line to sing" in mine and "The next line" in mine and max(t[2] for t in mine.values() if t[1] > 600) <= 1014)
+tap(669, 58)
 for size in range(3):
     for name, place in (("full", FULL), ("small", SMALL)):
         put(**place, textSize=size); picture("%s%d" % (name, size)); lines = [t for t in texts() if t[0] == LONG]; head = max(t[2] for t in texts() if t[0] in ("The Title", "The Artist"))
