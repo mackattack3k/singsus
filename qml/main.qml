@@ -62,14 +62,14 @@ Item {
             Text { id: who; anchors.top: name.bottom; width: name.width; text: plane.secret ? "" : plane.artist; color: "#a9afbd"; font.pixelSize: plane.small ? 22 : 28; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText }
 
             Column {
-                anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : -30
+                anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : -42
                 width: parent.width
                 spacing: plane.small ? 12 : 36
                 visible: plane.message == ""
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
                 Text { width: parent.width; text: plane.line1 || "\u266a"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 2 : plane.textSize < 2 ? 4 : 5; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small || plane.textSize == 2 ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
             }
             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : 0; width: parent.width; text: plane.message; color: "#a9afbd"; font.pixelSize: plane.small ? 28 : 40; wrapMode: Text.Wrap; textFormat: Text.PlainText }
 
@@ -136,7 +136,7 @@ Item {
             }
 
             Item {
-                x: 32; y: 114; width: parent.width - 64; height: 120
+                x: 32; y: 104; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Hide the title and artist"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: "Guess the song. Tap where the title is to see it"; color: "#8a90a0"; font.pixelSize: 24 }
                 Rectangle {
@@ -145,9 +145,9 @@ Item {
                 }
                 MouseArea { anchors.fill: parent; onClicked: plane.hide() }
             }
-            Rectangle { x: 32; y: 236; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Rectangle { x: 32; y: 210; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
-                x: 32; y: 240; width: parent.width - 64; height: 120
+                x: 32; y: 212; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Only while parked"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: "No lyrics while the car moves"; color: "#8a90a0"; font.pixelSize: 24 }
                 Rectangle {
@@ -156,9 +156,9 @@ Item {
                 }
                 MouseArea { anchors.fill: parent; onClicked: plane.parked() }
             }
-            Rectangle { x: 32; y: 362; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Rectangle { x: 32; y: 318; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
-                x: 32; y: 366; width: parent.width - 64; height: 120
+                x: 32; y: 320; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Size of the lyrics"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: ["Small", "Normal", "Big"][plane.textSize]; color: "#8a90a0"; font.pixelSize: 24 }
                 Row {
@@ -174,9 +174,9 @@ Item {
                     }
                 }
             }
-            Rectangle { x: 32; y: 488; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Rectangle { x: 32; y: 426; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
-                x: 32; y: 492; width: parent.width - 64; height: 120
+                x: 32; y: 428; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Delay for all songs"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: plane.seconds(plane.allDelay) + (plane.allDelay > 0 ? ", the lyrics come later" : plane.allDelay < 0 ? ", the lyrics come sooner" : ""); color: "#8a90a0"; font.pixelSize: 24 }
                 Row {
@@ -191,9 +191,9 @@ Item {
                     }
                 }
             }
-            Rectangle { x: 32; y: 614; width: parent.width - 64; height: 1; color: "#2a303d" }
-            Column {                              // the same sizes, colours and lines as in the full screen
-                x: 32; y: 640; width: parent.width - 64; spacing: 36
+            Rectangle { x: 32; y: 534; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Column {                              // the same sizes, colours and lines as in the full screen, closer
+                x: 32; y: 556; width: parent.width - 64; spacing: 12
                 Text { visible: plane.textSize < 2; text: "The line before"; color: "#565c6b"; font.pixelSize: plane.rest }
                 Text { width: parent.width; text: "The line to sing"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
                 Text { text: "The next line"; color: "#8a90a0"; font.pixelSize: plane.next }
