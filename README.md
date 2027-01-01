@@ -21,6 +21,10 @@ Made on a Mac with the app's own screen (`tools/preview.py`). The song is Amazin
 |---|---|
 | <img src="docs/screenshots/full.png" width="360" alt="The title at the top, the line to sing now in big letters, and buttons to move the lyrics"> | <img src="docs/screenshots/small.png" width="360" alt="The line to sing now and the next one"> |
 
+| Settings |
+|---|
+| <img src="docs/screenshots/settings.png" width="360" alt="Hide the title and artist, only while parked, and the size of the lyrics"> |
+
 ## What it works with
 
 | Plays in | Lyrics | Tried in a car |
@@ -56,6 +60,13 @@ You need:
 2. Open Singsus. The small view shows the line to sing now and the next one.
 3. Tap it for the full screen.
 4. If the lyrics are ahead of the song, press **-1**. If they are behind, press **+1**. It moves them by a line, until the next song.
+
+**Settings**, in the full screen:
+
+- **Hide the title and artist**, to guess the song from the lyrics. Tap where the title is to see the answer. The next song is hidden again
+- **Only while parked**: no lyrics while the car moves. Off from the start. The car only tells when this changes, so if you open Singsus while driving the
+  lyrics may show until the next time it does
+- **Size of the lyrics**: small, normal or big. With big, only the line to sing now and the next one show
 
 ## If no lyrics show
 
@@ -95,6 +106,7 @@ shares its song in a named piece of memory (`src/share.h`).
     .venv/bin/python tests/run.py                                           the reading, the clock and the lyrics, on this computer
     .venv/bin/python tests/release_test.py                                  the next version, and the page in Homebrew
     .venv/bin/python build.py package                                       the app folder for the unit
+    .venv/bin/python tests/screen_test.py                                   taps through the screen; needs PySide6-Essentials, so not on GitHub
     .venv/bin/python tests/emulate.py                                       the real ARM program with a made-up unit around it
 
 `build.py car CC` makes `build/car`, a VBF for a USB stick. Each build needs higher letters than the last one installed. Senstream rides on

@@ -4,12 +4,19 @@
 
 ![Full screen](../../docs/screenshots/full.png)
 ![On the home screen](../../docs/screenshots/small.png)
+![Settings](../../docs/screenshots/settings.png)
 
 ## Getting started
 
 1. Connect the phone and play a song
 2. Open Singsus, and tap it for the full screen
 3. Lyrics ahead of the song? Press **-1**. Behind? Press **+1**. It moves them by a line, until the next song
+
+## Settings
+
+- **Hide the title and artist**, to guess the song from the lyrics. Tap where the title is to see the answer
+- **Only while parked**: no lyrics while the car moves. Off from the start
+- **Size of the lyrics**: small, normal or big
 
 ## If no lyrics show
 

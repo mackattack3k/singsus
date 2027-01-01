@@ -18,11 +18,13 @@ R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
 real_code = open(os.environ["WATCHER_CODE"], "rb").read() if "WATCHER_CODE" in os.environ else None
 shutil.rmtree(UNIT, ignore_errors=True)
 shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(os.path.join(STICK, "radio"))
+SETTINGS = os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "data", "settings.txt")
+os.makedirs(os.path.dirname(SETTINGS)); open(SETTINGS, "w").write("hide=1\npark=0\nsize=2\n")      # as a run before left it
 
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
 uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_A15)
 uc.reg_write(UC_ARM_REG_C1_C0_2, uc.reg_read(UC_ARM_REG_C1_C0_2) | (0xF << 20)); uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
-for a, n in ((HEAP, 0x4000000), (STUBS, 0x100000), (STACKS, 16 * STACK)): uc.mem_map(a, n)
+for a, n in ((HEAP, 0x4000000), (STUBS, 0x100000), (STACKS, 64 * STACK)): uc.mem_map(a, n)
 u32 = lambda a: struct.unpack("<I", uc.mem_read(a, 4))[0]
 w32 = lambda a, *v: uc.mem_write(a, struct.pack("<%dI" % len(v), *[x & 0xFFFFFFFF for x in v]))
 wput = lambda a, t: uc.mem_write(a, t.encode("utf-16le") + b"\0\0")
@@ -181,6 +183,9 @@ def on_call(_uc, at, _s, _):
     elif n == "GetFileSize": files[arg(0)].flush() if files[arg(0)].writable() else 0; r = os.fstat(files[arg(0)].fileno()).st_size
     elif n == "FlushFileBuffers": files[arg(0)].flush(); r = 1
     elif n == "CloseHandle": r = 1; f = files[arg(0)]; f.close() if hasattr(f, "close") else 0
+    elif n in ("DeleteFileW", "MoveFileW"):
+        p = real(wstr(arg(0))); r = int(os.path.exists(p))
+        if r: os.remove(p) if n == "DeleteFileW" else os.rename(p, real(wstr(arg(1))))
     elif n == "CreateDirectoryW": os.makedirs(real(wstr(arg(0))), exist_ok=True); r = 1
     elif n == "GetFileAttributesW": p = real(wstr(arg(0))); r = 0xFFFFFFFF if not os.path.exists(p) else 0x10 if os.path.isdir(p) else 0x80
     elif n in ("FindFirstFileW", "FindNextFileW"):
@@ -209,6 +214,9 @@ def on_call(_uc, at, _s, _):
     elif n == "WSAGetLastError": r = 11001
     elif n == "FwpmFilterAdd0": Net.rules += 1
     elif n == "?GetInstance@QVICIFStreamCore@@SAPAV1@XZ": r = 0
+    # whether the car moves
+    elif n.startswith("?GetInstance@QVICIFHUInfo"): r = 0x7000F100
+    elif n.startswith("?AddEventCallback@QVICIFHUInfo"): Unit.listener = arg(1); r = 1
     # toolhelp.dll
     elif n == "CreateToolhelp32Snapshot": assert (arg(0), arg(1)) == (0x40000002, 0); r = 0x5000
     elif n == "Process32First": Unit.at = 0; r = program(arg(1), 0)
@@ -288,12 +296,21 @@ def check(what, ok):
 go(2000)
 check("the QML is loaded and the window is up", props.get("source", "").endswith("qml\\main.qml") and props.get("safeWidth") == 748)
 check("nothing plays: it says what to do", props["message"].startswith("Play a song") and not props["title"] and not Net.names)
+check("the settings of the last run are there", (props["hideSong"], props["textSize"]) == (1, 2))
+slot("bigger()"); go(50); check("nothing is bigger than big", props["textSize"] == 2)
+slot("hide()"); slot("smaller()"); slot("smaller()"); go(100)
+check("changed on the screen and saved", (props["hideSong"], props["textSize"]) == (0, 0) and open(SETTINGS).read() == "hide=0\npark=0\nsize=0\n" and not os.path.exists(SETTINGS + ".new"))
+slot("smaller()"); slot("bigger()"); go(100); check("and again", props["textSize"] == 1 and open(SETTINGS).read() == "hide=0\npark=0\nsize=1\n")
 Sen.tell(1, 30000); go(1000); Sen.tell(1, 31000); go(1000); Sen.tell(1, 32000); go(200)
 check("a song in Senstream: %s, %s" % (props["title"], props["time"]), props["title"] == "Från Senstream" and props["time"] == "Senstream  0:32 / 1:40")
 Sen.tell(1, 32200); go(1500)
 check("LRCLIB is asked for, after leave from the firewall: %s" % Net.names[:1], Net.names[:1] == ["lrclib.net"] and Net.rules == 2)
 check("no connection: it says so", "Trying again" in props["message"])
 Sen.tell(2, 40000); go(1000); check("Senstream paused: " + props["time"], props["time"] == "Senstream  paused  0:40 / 1:40")
+def drive(level): call(u32(u32(Unit.listener) + 8), Unit.listener, level, int(level > 0)); go(200)
+drive(3); check("the car drives: nothing changes", "parked" not in props["message"]); slot("parked()"); go(200)
+check("only while parked is turned on: the lyrics go, the song stays", "only while parked" in props["message"] and props["title"] == "Från Senstream" and "park=1" in open(SETTINGS).read())
+drive(0); check("parked: they are back", "parked" not in props["message"]); drive(2); slot("parked()"); go(200); check("turned off while driving", "parked" not in props["message"]); drive(0)
 if not real_code:
     check("another build of the unit's program: nothing is read, and the screen says so", Unit.reads == 0 and "other software" in props["details"])
 else:
@@ -320,5 +337,6 @@ logs = [f for f in os.listdir(STICK) if f.endswith(".log")]; log = open(os.path.
 check("the log is on the stick", "[watcher]" in log)
 check("no title is in it", "svenska" not in log and "Bandet" not in log and "Bilbandet" not in log and "gon" not in log.replace("Singsus", ""))
 check("no error is in it", "ERROR" not in log and "FAILED" not in log)
+check("the threads have room: %d" % len(all_threads), len(all_threads) < 64)
 print("not answered by the stand-ins:", ", ".join(sorted(x.split("@")[0] for x in strange)))
 sys.exit(wrong > 0)
