@@ -4,6 +4,7 @@
 #include "unit.h"
 #include "watcher.h"
 #include "song.h"
+#include "settings.h"
 
 void permit_start();                                 /* permit.cpp, on the window's thread */
 void permit_beat();

@@ -4,47 +4,53 @@
  * From aaayd's Homebrew and Android Auto+, where it runs in cars. The sequence follows sls13n's sensus-sdk.
  *
  * Built with ihu/toolchain.py and no Qt headers, so the object that receives Qt signals has its meta-object written out by hand
- * below (what moc would generate for a class with six slots). */
+ * below (what moc would generate for a class with nine slots). */
 #include "view.h"
 
 /* ---- meta-object of Shell ------------------------------------------------ */
 
 static const struct {
-  QByteArrayData data[8];
-  char chars[51];
+  QByteArrayData data[11];
+  char chars[77];
 } shell_strings = {
   { /* offset = where the text starts, counted from its own entry */
-    { -1, 5, 0, 8 * 16 - 0 * 16 + 0 },      /* 0 "Shell" */
-    { -1, 6, 0, 8 * 16 - 1 * 16 + 6 },      /* 1 "onWill" */
-    { -1, 0, 0, 8 * 16 - 2 * 16 + 13 },      /* 2 "" */
-    { -1, 5, 0, 8 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
-    { -1, 7, 0, 8 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
-    { -1, 6, 0, 8 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
-    { -1, 6, 0, 8 * 16 - 6 * 16 + 35 },      /* 6 "onBack" */
-    { -1, 7, 0, 8 * 16 - 7 * 16 + 42 },      /* 7 "onForth" */
+    { -1, 5, 0, 11 * 16 - 0 * 16 + 0 },      /* 0 "Shell" */
+    { -1, 6, 0, 11 * 16 - 1 * 16 + 6 },      /* 1 "onWill" */
+    { -1, 0, 0, 11 * 16 - 2 * 16 + 13 },      /* 2 "" */
+    { -1, 5, 0, 11 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
+    { -1, 7, 0, 11 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
+    { -1, 6, 0, 11 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
+    { -1, 6, 0, 11 * 16 - 6 * 16 + 35 },      /* 6 "onBack" */
+    { -1, 7, 0, 11 * 16 - 7 * 16 + 42 },      /* 7 "onForth" */
+    { -1, 6, 0, 11 * 16 - 8 * 16 + 50 },      /* 8 "onHide" */
+    { -1, 9, 0, 11 * 16 - 9 * 16 + 57 },      /* 9 "onSmaller" */
+    { -1, 8, 0, 11 * 16 - 10 * 16 + 67 },      /* 10 "onBigger" */
   },
-  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0onBack\0onForth\0"
+  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0onBack\0onForth\0onHide\0onSmaller\0onBigger\0"
 };
 
 static const unsigned shell_data[] = {
   7,        /* revision */
   0,        /* class name */
   0, 0,     /* class info */
-  6, 14,    /* methods: count, offset */
+  9, 14,    /* methods: count, offset */
   0, 0,     /* properties */
   0, 0,     /* enums */
   0, 0,     /* constructors */
   0,        /* flags */
   0,        /* signal count */
   /* slots: name, argc, parameters, tag, flags (public slot) */
-  1, 0, 44, 2, 0x0a,
-  3, 0, 45, 2, 0x0a,
-  4, 0, 46, 2, 0x0a,
-  5, 0, 47, 2, 0x0a,
-  6, 0, 48, 2, 0x0a,
-  7, 0, 49, 2, 0x0a,
+  1, 0, 59, 2, 0x0a,
+  3, 0, 60, 2, 0x0a,
+  4, 0, 61, 2, 0x0a,
+  5, 0, 62, 2, 0x0a,
+  6, 0, 63, 2, 0x0a,
+  7, 0, 64, 2, 0x0a,
+  8, 0, 65, 2, 0x0a,
+  9, 0, 66, 2, 0x0a,
+  10, 0, 67, 2, 0x0a,
   /* parameters: return type only (QMetaType::Void) */
-  43, 43, 43, 43, 43, 43, 
+  43, 43, 43, 43, 43, 43, 43, 43, 43,
   0
 };
 
@@ -99,8 +105,8 @@ public:
     id = QObject::qt_metacall(c, id, a);
     if (id < 0) return id;
     if (c == QMetaObject::InvokeMetaMethod) {
-      if (id < 6) shell_static_metacall(this, c, id, a);
-      id -= 6;
+      if (id < 9) shell_static_metacall(this, c, id, a);
+      id -= 9;
     }
     return id;
   }
@@ -134,6 +140,7 @@ public:
   void start()
   {
     loaded = true;
+    showSettings();
     beat = startTimer(100, Qt::CoarseTimer);
     if (!sysui) {                                      /* no way to ask the unit: just show it */
       last.x = 10; last.y = 56; last.width = 748; last.height = 856; last.layoutState = 4;
@@ -144,6 +151,8 @@ public:
     applyLayout();
     watch();
   }
+
+  void showSettings() { put("hideSong", g_settings.hide); put("textSize", g_settings.size); view->quickWindow()->update(); }
 
   /* The window covers the whole screen and stays there; the app moves inside it (qml/main.qml). */
   void applyLayout()
@@ -262,6 +271,10 @@ static void shell_static_metacall(QObject *o, QMetaObject::Call c, int id, void 
   else if (id == 3) s->onFull();
   else if (id == 4) song_shift(-1);
   else if (id == 5) song_shift(1);
+  else if (id == 6) settings_hide();
+  else if (id == 7) settings_size(-1);
+  else if (id == 8) settings_size(1);
+  if (id > 5) s->showSettings();
 }
 
 static bool link_signal(QObject *sender, const char *signal, QObject *receiver, const char *slot, const char *what, Qt::ConnectionType how = Qt::AutoConnection)
@@ -321,6 +334,9 @@ void shell_qml_loaded(Shell *shell)
     link_signal(root, "2full()", shell, "1onFull()", "full");
     link_signal(root, "2back()", shell, "1onBack()", "back");
     link_signal(root, "2forth()", shell, "1onForth()", "forth");
+    link_signal(root, "2hide()", shell, "1onHide()", "hide");
+    link_signal(root, "2smaller()", shell, "1onSmaller()", "smaller");
+    link_signal(root, "2bigger()", shell, "1onBigger()", "bigger");
   }
   else LOG("[view] the QML did not load");
   shell->start();
