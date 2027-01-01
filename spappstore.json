@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "name": "Singsus",
+  "discoverable": true,
+  "apps": [
+    {
+      "id": "0x000000E9",
+      "name": "Singsus",
+      "version": "0.3.0",
+      "versionCode": 3,
+      "summary": "Synced lyrics for the song that plays over CarPlay.",
+      "author": "mackattack3k",
+      "url": "https://github.com/mackattack3k/singsus/releases/download/v0.3.0/Singsus_v0.3.0.vbf",
+      "size": 525513,
+      "sha256": "bfb7641800959c2d7bc6d0857bd743b1a72d6f1edef78fea9040bd4c21075bc9",
+      "ihu": [
+        "3.2"
+      ],
+      "page": "pages/0x000000E9/README.md",
+      "changes": "pages/0x000000E9/CHANGELOG.md"
+    }
+  ]
+}
