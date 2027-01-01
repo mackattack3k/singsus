@@ -129,6 +129,9 @@ class Car:                                               # HMIManager.exe
             cls.text(0x1000 + 256 * i, t)
 
 
+Car.song("", "", "", "")                                  # there from the start, as the unit makes it before it opens an app
+
+
 class Net: names, rules = [], 0
 
 
