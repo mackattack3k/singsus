@@ -62,7 +62,7 @@ def package():
     return pkg
 
 
-def release_letters():                                   # CC for Version 3, CD for 4: above Senstream's, which begin at BA
+def release_letters():                                   # CC for Version 3, CD for 4: above those of other apps with this part number
     n = 51 + int(CONF["Version"])
     if n >= 26 * 26: sys.exit("no letters are left")
     return chr(65 + n // 26) + chr(65 + n % 26)

@@ -1,4 +1,4 @@
-/* unit.h - what the files that talk to the unit share. Trimmed from Senstream's. */
+/* unit.h - what the files that talk to the unit share. */
 #pragma once
 #include <ihu/ihu.h>
 #include "util.h"

@@ -31,7 +31,6 @@ Made on a Mac with the app's own screen (`tools/preview.py`). The song is Amazin
 |---|---|---|
 | CarPlay, any music app | yes, they follow the song | yes |
 | Android Auto, any music app | yes, if you start the song from the beginning. If not, move them with the buttons | not yet |
-| [Senstream](https://github.com/mackattack3k/senstream) | when a version that shares its song is out ([issue 77](https://github.com/mackattack3k/senstream/issues/77)) | not yet |
 | Radio, Bluetooth, USB | no | |
 
 ## How to install
@@ -98,8 +97,7 @@ the build those places are known for. On other software it says so and reads not
 The lyrics come from [LRCLIB](https://lrclib.net) (`src/lyrics.c`). It is sent the title, artist, album and length of each song, and nothing about you or the car.
 If the car has no internet it tries again, at most once a minute.
 
-Android Auto gives the unit the time in the song, but the unit does not keep it. So there it is counted from when the title changes. Senstream
-shares its song in a named piece of memory (`src/share.h`).
+Android Auto gives the unit the time in the song, but the unit does not keep it. So there it is counted from when the title changes.
 
 ## Test
 
@@ -110,11 +108,11 @@ shares its song in a named piece of memory (`src/share.h`).
     .venv/bin/python tests/screen_test.py                                   taps through the screen; needs PySide6-Essentials, so not on GitHub
     .venv/bin/python tests/emulate.py                                       the real ARM program with a made-up unit around it
 
-`build.py car CC` makes `build/car`, a VBF for a USB stick. Each build needs higher letters than the last one installed. Senstream rides on
-the same part number, so its letters may count too. Releases have those that follow from `Version`: CC for 3, CD for 4.
+`build.py car CC` makes `build/car`, a VBF for a USB stick. Each build needs higher letters than the last one installed. Other apps
+have the same part number, so their letters may count too. Releases have those that follow from `Version`: CC for 3, CD for 4.
 
-GitHub does not have the unit's own code, so the emulator there only checks that the app refuses to read another build. To check the
-reading too, set `WATCHER_CODE` and `AUTO_CODE` to files with the 64 bytes that `src/playing.h` names.
+The emulator has made-up code with the same checksum as the unit's, as the real one is not ours to keep here. With `other` after it, it checks
+that the app reads nothing on a unit with other software.
 
 ## Changes and releases
 

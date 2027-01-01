@@ -1,4 +1,4 @@
-/* car.c - whether the car moves. From Android Auto+ (aaayd), trimmed, through Senstream. */
+/* car.c - whether the car moves. From Android Auto+ (aaayd), trimmed. */
 #include "unit.h"
 volatile int car_moving;
 

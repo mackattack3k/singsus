@@ -221,8 +221,8 @@ private:
     watcher_tell(0, &p); watcher_tell(1, &a);
     song_tell(&s);
     static const char *const WATCH[] = { "looking", "not running", "other software than IHU 3.2", "cannot be read", "ready" };
-    static const char *const FROM[] = { "", "CarPlay", "Android Auto", "Senstream" };
-    static const char *const LYRICS[] = { "Play a song over CarPlay, Android Auto or in Senstream", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
+    static const char *const FROM[] = { "", "CarPlay", "Android Auto" };
+    static const char *const LYRICS[] = { "Play a song over CarPlay or Android Auto", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
     put("title", s.title); put("artist", s.artist);
     bool held = g_settings.parked && car_moving && s.from;      /* the song goes on, so the lyrics are at the right place afterwards */
     put("message", held ? "The lyrics show only while parked" : LYRICS[s.lyrics]);

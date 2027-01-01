@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Runs build/pkg/Singsus.exe, the very file for the unit, in an ARM emulator. Windows CE, Qt and the unit's NEventWatcher.exe are
-stand-ins, so this shows that the program does what it should with them, not that the unit behaves like them. After Senstream's.
-Needs unicorn. WATCHER_CODE: a file with the 64 bytes at 0x2BD87C of a real NEventWatcher.exe, or the app must refuse to read."""
+stand-ins, so this shows that the program does what it should with them, not that the unit behaves like them.
+Needs unicorn. With "other" as its argument the unit has other software, and the app must refuse to read."""
 import os
+import re
 import shutil
 import struct
 import sys
@@ -15,7 +16,25 @@ STICK = os.path.join(UNIT, "UH1", "Singsus")
 APP = "\\HDD3\\Qt\\0x000000e9\\app\\"
 STUBS, HEAP, STACKS, STACK, BACK, NEVER = 0x70000000, 0x20000000, 0x60000000, 0x40000, 0x700FFF00, float("inf")
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3]
-real_code = open(os.environ["WATCHER_CODE"], "rb").read() if "WATCHER_CODE" in os.environ else None
+OTHER = sys.argv[1:] == ["other"]
+
+
+def code_for(wanted):
+    """64 made-up bytes with this checksum (FNV-1a, src/playing.c), to stand for the unit's code: two from the front meet two from the back"""
+    step, mask = 16777619, 0xFFFFFFFF; back = pow(step, -1, 1 << 32)
+    for salt in range(256):
+        h = 2166136261
+        for b in bytes(59) + bytes([salt]): h = (h ^ b) * step & mask
+        front = {(((h ^ a) * step & mask) ^ b) * step & mask: (a, b) for a in range(256) for b in range(256)}
+        for d in range(256):
+            g = wanted * back & mask ^ d
+            for c in range(256):
+                f = g * back & mask ^ c
+                if f in front: return bytes(59) + bytes([salt, *front[f], c, d])
+
+
+sums = dict(re.findall(r"#define (\w+_SUM) (0x\w+)u", open(os.path.join(HERE, "src", "playing.h")).read()))
+watcher_code, auto_code = (bytes(64) if OTHER else code_for(int(sums[k], 16)) for k in ("CODE_SUM", "AUTO_SUM"))
 shutil.rmtree(UNIT, ignore_errors=True)
 shutil.copytree(PKG, os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "app")); os.makedirs(os.path.join(STICK, "radio"))
 SETTINGS = os.path.join(UNIT, "HDD3", "Qt", "0x000000e9", "data", "settings.txt")
@@ -77,16 +96,13 @@ layout = (10, 56, 748, 300, 10, 56, 3)
 
 
 class Unit:                                              # NEventWatcher.exe
-    code, state, texts, start, playing = real_code or bytes(64), bytearray(0x370), bytearray(0xEF6), 0, False
+    code, state, texts, start, playing = watcher_code, bytearray(0x370), bytearray(0xEF6), 0, False
     programs, reads = ["NK.EXE", "NEventWatcher.exe", "HMIManager.exe", "AndroidAuto.exe", "Radio.exe"], 0
 
     @classmethod
     def song(cls, title, artist, length, elapsed):
         for i, t in ((1, title), (3, artist), (2, "Album")): b = t.encode() + b"\0"; cls.texts[i * 0x2FE:i * 0x2FE + len(b)] = b
         struct.pack_into("<III", cls.state, 0xC, length, elapsed, elapsed); struct.pack_into("<I", cls.state, 0x350, 1)
-
-
-auto_code = open(os.environ["AUTO_CODE"], "rb").read() if "AUTO_CODE" in os.environ else None
 
 
 class Auto:                                              # AndroidAuto.exe
@@ -99,15 +115,6 @@ class Auto:                                              # AndroidAuto.exe
 
 
 class Net: names, rules = [], 0
-
-
-class Sen:                                               # Senstream's side of src/share.h
-    at = 0
-
-    @classmethod
-    def tell(cls, state, ms, title="Från Senstream", artist="Bandet"):
-        if not cls.at: cls.at = alloc(400)
-        uc.mem_write(cls.at, struct.pack("<5I100s100s100s", 2, int(now), state, ms, 100000, title.encode(), artist.encode(), b"Skivan"))
 
 
 class Thread:
@@ -204,11 +211,6 @@ def on_call(_uc, at, _s, _):
     elif n == "CreateThread": born.append((arg(2), (arg(3),))); r = handle(0)
     elif n == "LoadLibraryW": r = handle(0)
     elif n == "GetProcAddressW": r = stub(wstr(arg(1)))
-    # the memory that Senstream shares
-    elif n == "CreateFileMappingW":
-        assert arg(0) == 0xFFFFFFFF and wstr(arg(5)) == "SENSTREAM_SONG_1"
-        r = handle(0); last_error = 183 if Sen.at else 0
-    elif n == "MapViewOfFile": assert arg(1) == 4, "only for reading"; r = Sen.at
     # the network: there is none
     elif n == "gethostbyname": Net.names.append(cstr(arg(0))); r = 0
     elif n == "WSAGetLastError": r = 11001
@@ -225,7 +227,7 @@ def on_call(_uc, at, _s, _):
         who, at0, n0 = Unit.programs[arg(0) - 0x1000], arg(1), arg(3)
         if who == "Radio.exe": r = int(0x1F1000 <= at0 < 0x1F5000); uc.mem_write(arg(2), b"radio" * 800 + bytes(96)) if r else 0; w32(arg(4), n0 * r); uc.reg_write(R[0], r); return
         if who == "AndroidAuto.exe":
-            for a0, b in ((0x3BFC0, auto_code or bytes(64)), (0x1AB054, struct.pack("<I", 0x500000 if Auto.on else 0)), (0x500000, Auto.memory)):
+            for a0, b in ((0x3BFC0, auto_code), (0x1AB054, struct.pack("<I", 0x500000 if Auto.on else 0)), (0x500000, Auto.memory)):
                 if a0 <= at0 and at0 + n0 <= a0 + len(b): uc.mem_write(arg(2), bytes(b[at0 - a0:at0 - a0 + n0])); w32(arg(4), n0); r = 1
             uc.reg_write(R[0], r); return
         if who == "gone.exe": uc.reg_write(R[0], 0); return
@@ -301,35 +303,30 @@ slot("bigger()"); go(50); check("nothing is bigger than big", props["textSize"] 
 slot("hide()"); slot("smaller()"); slot("smaller()"); go(100)
 check("changed on the screen and saved", (props["hideSong"], props["textSize"]) == (0, 0) and open(SETTINGS).read() == "hide=0\npark=0\nsize=0\n" and not os.path.exists(SETTINGS + ".new"))
 slot("smaller()"); slot("bigger()"); go(100); check("and again", props["textSize"] == 1 and open(SETTINGS).read() == "hide=0\npark=0\nsize=1\n")
-Sen.tell(1, 30000); go(1000); Sen.tell(1, 31000); go(1000); Sen.tell(1, 32000); go(200)
-check("a song in Senstream: %s, %s" % (props["title"], props["time"]), props["title"] == "Från Senstream" and props["time"] == "Senstream  0:32 / 1:40")
-Sen.tell(1, 32200); go(1500)
-check("LRCLIB is asked for, after leave from the firewall: %s" % Net.names[:1], Net.names[:1] == ["lrclib.net"] and Net.rules == 2)
-check("no connection: it says so", "Trying again" in props["message"])
-Sen.tell(2, 40000); go(1000); check("Senstream paused: " + props["time"], props["time"] == "Senstream  paused  0:40 / 1:40")
 def drive(level): call(u32(u32(Unit.listener) + 8), Unit.listener, level, int(level > 0)); go(200)
-drive(3); check("the car drives: nothing changes", "parked" not in props["message"]); slot("parked()"); go(200)
-check("only while parked is turned on: the lyrics go, the song stays", "only while parked" in props["message"] and props["title"] == "Från Senstream" and "park=1" in open(SETTINGS).read())
-drive(0); check("parked: they are back", "parked" not in props["message"]); drive(2); slot("parked()"); go(200); check("turned off while driving", "parked" not in props["message"]); drive(0)
-if not real_code:
-    check("another build of the unit's program: nothing is read, and the screen says so", Unit.reads == 0 and "other software" in props["details"])
+Unit.song("Sång på svenska", "Någon", 200000, 0); Unit.start, Unit.playing = now, True; go(4500)
+if OTHER:
+    Auto.song(2, "Bilbandet", "Vägen hem", "Skivan"); go(6000)
+    check("other software in the unit: nothing is read, and the screen says so", Unit.reads == 0 and not props["title"] and props["details"].count("other software") == 2)
 else:
-    check("CarPlay can be read", "ready" in props["details"] and Unit.reads > 0)
-    Unit.song("Sång på svenska", "Någon", 200000, 0); Unit.start, Unit.playing = now, True
-    for _ in range(5): Sen.tell(2, 40000); go(1000)
-    check("CarPlay plays and Senstream is paused: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon"))
+    check("CarPlay: %s, %s" % (props["title"], props["artist"]), (props["title"], props["artist"]) == ("Sång på svenska", "Någon") and props["details"].count("ready") == 2)
     check("the time follows: " + props["time"], props["time"] in ("CarPlay  0:04 / 3:20", "CarPlay  0:05 / 3:20"))
+    check("LRCLIB is asked for, after leave from the firewall: %s" % Net.names[:1], Net.names[:1] == ["lrclib.net"] and Net.rules == 2)
+    check("no connection: it says so", "Trying again" in props["message"])
+    drive(3); check("the car drives: nothing changes", "parked" not in props["message"]); slot("parked()"); go(200)
+    check("only while parked is turned on: the lyrics go, the song stays", "only while parked" in props["message"] and props["title"] == "Sång på svenska" and "park=1" in open(SETTINGS).read())
+    drive(0); check("parked: they are back", "parked" not in props["message"]); drive(2); slot("parked()"); go(200); check("turned off while driving", "parked" not in props["message"]); drive(0)
+    Auto.song(3, "Bilbandet", "Vägen hem", "Skivan"); go(500); check("Android Auto is there but paused: CarPlay stays", props["title"] == "Sång på svenska")
     Unit.playing = False; struct.pack_into("<I", Unit.state, 0x350, 2); go(300); t = props["time"]; go(3000)
-    check("a pause holds the time, and it stays with the phone: " + t, props["time"] == t and "paused" in t)
+    check("a pause holds the time, and it stays with CarPlay: " + t, props["time"] == t and "paused" in t)
     slot("full()"); check("a tap asks for the full screen", full == 1)
     slot("notifyWillSetWidgetState()"); layout = (0, 0, 768, 1024, 0, 0, 4); slot("notifyDidSetWidgetState()"); go(300)
     check("the full screen is taken", (props["safeWidth"], props["safeHeight"], props["small"]) == (768, 1024, 0))
-    Sen.tell(1, 50000); go(500); check("Senstream plays again: it goes back to it", props["title"] == "Från Senstream")
-    go(3000); check("Senstream is gone: the phone's song is shown", props["title"] == "Sång på svenska")
-    Auto.song(2, "Bilbandet", "Vägen hem", "Skivan"); go(1000 if auto_code else 6000)
-    check("Android Auto: " + props["time"], (props["title"], props["time"]) == ("Vägen hem", "Android Auto  0:00 since it began") if auto_code else "other software" in props["details"])
+    Auto.song(2, "Bilbandet", "En ny", "Skivan"); go(2300)
+    check("Android Auto plays: " + props["time"], (props["title"], props["artist"], props["time"]) == ("En ny", "Bilbandet", "Android Auto  0:02 since it began"))
     slot("back()"); slot("forth()")
-    Unit.programs[1] = "gone.exe"
+    Auto.song(3, "Bilbandet", "En ny", "Skivan"); struct.pack_into("<I", Unit.state, 0x350, 1); go(500); check("CarPlay plays again: it goes back to it", props["title"] == "Sång på svenska")
+    Unit.programs[1] = "gone.exe"; go(6000); check("the CarPlay program is gone: the song of Android Auto is shown", props["title"] == "En ny")
 go(6000)
 d = open(os.path.join(STICK, "radio", "radio1.bin"), "rb").read()
 check("the radio's memory is on the stick: %d pieces" % (len(d) // 4100), len(d) == 4 * 4100 and d[:4] == struct.pack("<I", 0x1F1000) and d[4:9] == b"radio")
