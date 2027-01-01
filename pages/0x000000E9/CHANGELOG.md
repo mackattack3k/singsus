@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- The text when nothing plays only names what works, CarPlay and Android Auto
+
 ## 0.3.0
 
 The first release.
