@@ -56,7 +56,7 @@ reading too, set `WATCHER_CODE` and `AUTO_CODE` to files with the 64 bytes that 
 
 ## Changes and releases
 
-Every change is a pull request, titled as a conventional commit (`feat: ...`, `fix: ...`) and squashed. GitHub builds and tests each one.
+Every change is an issue with a pull request linked to it, titled as a conventional commit (`feat: ...`, `fix: ...`) and squashed. GitHub builds and tests each one.
 Pull requests leave the version in `app.conf` alone.
 
 After each merge, a pull request `chore: release X.Y.Z` is opened or updated (`tools/release.py`): `feat` raises the minor number, `fix` and

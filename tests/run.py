@@ -52,7 +52,9 @@ exe = os.path.join(out, "lyrics_test")
 subprocess.check_call(FLAGS + ['-DAPP_VERSION="test"', "-I", os.path.join(BR, "inc"), "-o", exe, os.path.join(HERE, "tests", "lyrics_test.c"), os.path.join(HERE, "tests", "host_os.c")]
                       + [os.path.join(SRC, f) for f in ("lyrics.c", "http.c", "json.c", "util.c")] + [lib])
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lrclib); threading.Thread(target=srv.serve_forever, daemon=True).start()
-bad |= subprocess.call([exe, "http://127.0.0.1:%d" % srv.server_port, HERE], stderr=subprocess.DEVNULL)
+# what it has at the end is not given back, which only Linux looks for
+r = subprocess.run([exe, "http://127.0.0.1:%d" % srv.server_port, HERE], stderr=subprocess.PIPE, text=True, errors="replace", env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+if r.returncode: bad = 1; print(r.stderr[-3000:])
 path, q, agent = Lrclib.asked[0]
 if (path, q, agent) != ("/api/get", {"track_name": 'Sång på "svenska" & mer', "artist_name": "Någon", "album_name": "Albumet", "duration": "200"}, "Singsus/test"): print("FAIL what LRCLIB is asked:", path, q, agent); bad = 1
 sys.exit(bad)

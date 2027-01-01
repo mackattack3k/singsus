@@ -51,6 +51,6 @@ jobs:
           git push -f origin release
           { echo "Merging this releases Singsus $NAME. Its checks publish the car file as a release candidate (a pre-release) to try first."
             echo "It is made again after each merge to main; do not push to it."; echo; cat "$RUNNER_TEMP/notes.md"; } > "$RUNNER_TEMP/body.md"
-          n=$(gh pr list --head release --base main --state open --json number --jq '.[0].number // empty')
+          n=$(gh pr list --head release --base main --state open --limit 200 --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty') # not one from a fork
           if [ -n "$n" ]; then gh pr edit "$n" --title "chore: release $NAME" --body-file "$RUNNER_TEMP/body.md"
           else gh pr create --base main --head release --title "chore: release $NAME" --body-file "$RUNNER_TEMP/body.md"; fi
