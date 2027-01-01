@@ -12,3 +12,4 @@ Singsus is under the GPL 3.0 (`LICENSE`), as it contains parts of Android Auto+.
 | `src/firewall.c`, `src/permit*` | Android Auto+ (aaayd), through Senstream | GPL 3.0 |
 | `third_party/bearssl/` | [BearSSL](https://www.bearssl.org/) (Thomas Pornin) | MIT, see `third_party/bearssl/LICENSE.txt` |
 | `content/cacert.pem` | Mozilla's list of certificate authorities, as [certifi](https://github.com/certifi/python-certifi) has it | MPL 2.0 |
+| `.github/workflows/`, `tools/release.py`, `tools/version.py`, `tests/release_test.py`, `AGENTS.md` | Senstream | GPL 3.0 |

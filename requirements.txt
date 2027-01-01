@@ -1,0 +1,5 @@
+# building and the tests
+ziglang==0.17.1
+unicorn==2.1.4
+pillow==13.0.0
+# only for tools/preview.py: pip install PySide6-Essentials==6.12.1

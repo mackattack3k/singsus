@@ -2,7 +2,8 @@
 """Build Singsus for the Sensus head unit.
 
   python build.py package    build/pkg: the app folder as it sits on the unit
-  python build.py car XX     the same, then build/car: a VBF for a USB stick; XX = version letters, higher than those of the one in the car
+  python build.py car [XX]   the same, then build/car: a VBF for a USB stick; XX = version letters, higher than those of the one that is
+                             in the car. Left out: those of the release, which follow from Version in app.conf
 
 Needs Python 3.9 or later and `pip install ziglang` (zig is the compiler, linker and archiver)."""
 import glob
@@ -61,6 +62,12 @@ def package():
     return pkg
 
 
+def release_letters():                                   # CC for Version 3, CD for 4: above Senstream's, which begin at BA
+    n = 51 + int(CONF["Version"])
+    if n >= 26 * 26: sys.exit("no letters are left")
+    return chr(65 + n // 26) + chr(65 + n % 26)
+
+
 def car(letters):
     if not re.fullmatch("[A-Z]{2}", letters): sys.exit("the version letters are two capitals: AA, AB, ...")
     pkg, out, lzss = package(), os.path.join(OUT, "car"), os.path.join(OUT, "lzss")
@@ -75,5 +82,5 @@ def car(letters):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["package"]: package()
-    elif a[:1] == ["car"] and len(a) == 2: car(a[1])
+    elif a[:1] == ["car"] and len(a) < 3: car(a[1] if a[1:] else release_letters())
     else: sys.exit(__doc__)
