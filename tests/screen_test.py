@@ -34,6 +34,7 @@ def picture(name): view.grabWindow().save(os.path.join(sys.argv[1], name + ".png
 
 
 page.hide.connect(lambda: (asked.append("hide"), put(hideSong=1 - page.property("hideSong"))))
+page.parked.connect(lambda: (asked.append("parked"), put(parkedOnly=1 - page.property("parkedOnly"))))
 page.smaller.connect(lambda: (asked.append("smaller"), put(textSize=max(0, page.property("textSize") - 1))))
 page.bigger.connect(lambda: (asked.append("bigger"), put(textSize=min(2, page.property("textSize") + 1))))
 page.full.connect(lambda: asked.append("full")); page.back.connect(lambda: asked.append("back")); page.forth.connect(lambda: asked.append("forth"))
@@ -49,7 +50,8 @@ put(title="A third"); check("the next song is hidden again", not shows("A third"
 put(**SMALL); check("in the small view too", not shows("A third") and shows("Guess the song")); tap(200, 540); check("where a tap asks for the full screen and tells nothing", asked == ["hide", "full"] and not shows("A third"))
 put(**FULL, message="No synced lyrics for this song"); check("nor does a song without lyrics", not shows("A third")); put(message="", hideSong=0, title="")
 put(hideSong=1); check("no song: nothing to guess", not shows("Guess")); put(hideSong=0, title="The Title")
-tap(669, 58); tap(560, 360); tap(690, 360); tap(690, 360); check("the size goes down and up", asked[2:] == ["smaller", "bigger", "bigger"] and page.property("textSize") == 2); tap(669, 58)
+tap(669, 58); tap(700, 355); check("only while parked", asked[2:] == ["parked"] and page.property("parkedOnly") == 1)
+tap(560, 510); tap(690, 510); tap(690, 510); check("the size goes down and up", asked[3:] == ["smaller", "bigger", "bigger"] and page.property("textSize") == 2); tap(669, 58)
 for size in range(3):
     for name, place in (("full", FULL), ("small", SMALL)):
         put(**place, textSize=size); picture("%s%d" % (name, size)); lines = [t for t in texts() if t[0] == LONG]; head = max(t[2] for t in texts() if t[0] in ("The Title", "The Artist"))

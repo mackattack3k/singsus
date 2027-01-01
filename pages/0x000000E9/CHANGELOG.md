@@ -8,7 +8,7 @@ The first release.
 - **Android Auto** too, but it is not tried in a car yet
 - Buttons in the full screen that move the lyrics by a line, if they are ahead or behind
 - **Guess the song**: a setting that hides the title and artist until you tap
-- A setting for the size of the lyrics
+- Settings for the size of the lyrics, and to show them only while parked
 - The app is now called Singsus. It was Singalong in the test versions
 
 ## 0.2.0

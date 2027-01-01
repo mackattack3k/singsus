@@ -24,8 +24,10 @@ Item {
     signal back()                                 // the lyrics are ahead: a line back
     signal forth()
     property int hideSong: 0                      // the settings, kept in src/settings.c
+    property int parkedOnly: 0
     property int textSize: 1                      // 0 small, 1 normal, 2 big
     signal hide()
+    signal parked()
     signal smaller()
     signal bigger()
 
@@ -116,6 +118,17 @@ Item {
             Rectangle { x: 32; y: 284; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
                 x: 32; y: 300; width: parent.width - 64; height: 120
+                Text { y: 14; text: "Only while parked"; color: "white"; font.pixelSize: 34 }
+                Text { y: 62; text: "No lyrics while the car moves"; color: "#8a90a0"; font.pixelSize: 24 }
+                Rectangle {
+                    anchors.right: parent.right; y: 24; width: 112; height: 64; radius: 32; color: plane.parkedOnly ? "#2f7fd0" : "#2a303d"
+                    Rectangle { x: plane.parkedOnly ? 54 : 6; y: 6; width: 52; height: 52; radius: 26; color: "white" }
+                }
+                MouseArea { anchors.fill: parent; onClicked: plane.parked() }
+            }
+            Rectangle { x: 32; y: 434; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Item {
+                x: 32; y: 450; width: parent.width - 64; height: 120
                 Text { y: 14; text: "Size of the lyrics"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: ["Small", "Normal", "Big"][plane.textSize]; color: "#8a90a0"; font.pixelSize: 24 }
                 Row {
@@ -131,7 +144,7 @@ Item {
                     }
                 }
             }
-            Text { x: 32; y: 480; width: parent.width - 64; text: "The lyrics are this big"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
+            Text { x: 32; y: 630; width: parent.width - 64; text: "The lyrics are this big"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
         }
     }
 }

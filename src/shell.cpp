@@ -4,53 +4,55 @@
  * From aaayd's Homebrew and Android Auto+, where it runs in cars. The sequence follows sls13n's sensus-sdk.
  *
  * Built with ihu/toolchain.py and no Qt headers, so the object that receives Qt signals has its meta-object written out by hand
- * below (what moc would generate for a class with nine slots). */
+ * below (what moc would generate for a class with ten slots). */
 #include "view.h"
 
 /* ---- meta-object of Shell ------------------------------------------------ */
 
 static const struct {
-  QByteArrayData data[11];
-  char chars[77];
+  QByteArrayData data[12];
+  char chars[86];
 } shell_strings = {
   { /* offset = where the text starts, counted from its own entry */
-    { -1, 5, 0, 11 * 16 - 0 * 16 + 0 },      /* 0 "Shell" */
-    { -1, 6, 0, 11 * 16 - 1 * 16 + 6 },      /* 1 "onWill" */
-    { -1, 0, 0, 11 * 16 - 2 * 16 + 13 },      /* 2 "" */
-    { -1, 5, 0, 11 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
-    { -1, 7, 0, 11 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
-    { -1, 6, 0, 11 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
-    { -1, 6, 0, 11 * 16 - 6 * 16 + 35 },      /* 6 "onBack" */
-    { -1, 7, 0, 11 * 16 - 7 * 16 + 42 },      /* 7 "onForth" */
-    { -1, 6, 0, 11 * 16 - 8 * 16 + 50 },      /* 8 "onHide" */
-    { -1, 9, 0, 11 * 16 - 9 * 16 + 57 },      /* 9 "onSmaller" */
-    { -1, 8, 0, 11 * 16 - 10 * 16 + 67 },      /* 10 "onBigger" */
+    { -1, 5, 0, 12 * 16 - 0 * 16 + 0 },      /* 0 "Shell" */
+    { -1, 6, 0, 12 * 16 - 1 * 16 + 6 },      /* 1 "onWill" */
+    { -1, 0, 0, 12 * 16 - 2 * 16 + 13 },      /* 2 "" */
+    { -1, 5, 0, 12 * 16 - 3 * 16 + 14 },      /* 3 "onDid" */
+    { -1, 7, 0, 12 * 16 - 4 * 16 + 20 },      /* 4 "onFrame" */
+    { -1, 6, 0, 12 * 16 - 5 * 16 + 28 },      /* 5 "onFull" */
+    { -1, 6, 0, 12 * 16 - 6 * 16 + 35 },      /* 6 "onBack" */
+    { -1, 7, 0, 12 * 16 - 7 * 16 + 42 },      /* 7 "onForth" */
+    { -1, 6, 0, 12 * 16 - 8 * 16 + 50 },      /* 8 "onHide" */
+    { -1, 9, 0, 12 * 16 - 9 * 16 + 57 },      /* 9 "onSmaller" */
+    { -1, 8, 0, 12 * 16 - 10 * 16 + 67 },      /* 10 "onBigger" */
+    { -1, 8, 0, 12 * 16 - 11 * 16 + 76 },      /* 11 "onParked" */
   },
-  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0onBack\0onForth\0onHide\0onSmaller\0onBigger\0"
+  "Shell\0onWill\0\0onDid\0onFrame\0onFull\0onBack\0onForth\0onHide\0onSmaller\0onBigger\0onParked\0"
 };
 
 static const unsigned shell_data[] = {
   7,        /* revision */
   0,        /* class name */
   0, 0,     /* class info */
-  9, 14,    /* methods: count, offset */
+  10, 14,    /* methods: count, offset */
   0, 0,     /* properties */
   0, 0,     /* enums */
   0, 0,     /* constructors */
   0,        /* flags */
   0,        /* signal count */
   /* slots: name, argc, parameters, tag, flags (public slot) */
-  1, 0, 59, 2, 0x0a,
-  3, 0, 60, 2, 0x0a,
-  4, 0, 61, 2, 0x0a,
-  5, 0, 62, 2, 0x0a,
-  6, 0, 63, 2, 0x0a,
-  7, 0, 64, 2, 0x0a,
-  8, 0, 65, 2, 0x0a,
-  9, 0, 66, 2, 0x0a,
-  10, 0, 67, 2, 0x0a,
+  1, 0, 64, 2, 0x0a,
+  3, 0, 65, 2, 0x0a,
+  4, 0, 66, 2, 0x0a,
+  5, 0, 67, 2, 0x0a,
+  6, 0, 68, 2, 0x0a,
+  7, 0, 69, 2, 0x0a,
+  8, 0, 70, 2, 0x0a,
+  9, 0, 71, 2, 0x0a,
+  10, 0, 72, 2, 0x0a,
+  11, 0, 73, 2, 0x0a,
   /* parameters: return type only (QMetaType::Void) */
-  43, 43, 43, 43, 43, 43, 43, 43, 43,
+  43, 43, 43, 43, 43, 43, 43, 43, 43, 43,
   0
 };
 
@@ -105,8 +107,8 @@ public:
     id = QObject::qt_metacall(c, id, a);
     if (id < 0) return id;
     if (c == QMetaObject::InvokeMetaMethod) {
-      if (id < 9) shell_static_metacall(this, c, id, a);
-      id -= 9;
+      if (id < 10) shell_static_metacall(this, c, id, a);
+      id -= 10;
     }
     return id;
   }
@@ -152,7 +154,7 @@ public:
     watch();
   }
 
-  void showSettings() { put("hideSong", g_settings.hide); put("textSize", g_settings.size); view->quickWindow()->update(); }
+  void showSettings() { put("hideSong", g_settings.hide); put("parkedOnly", g_settings.parked); put("textSize", g_settings.size); view->quickWindow()->update(); }
 
   /* The window covers the whole screen and stays there; the app moves inside it (qml/main.qml). */
   void applyLayout()
@@ -222,7 +224,8 @@ private:
     static const char *const FROM[] = { "", "CarPlay", "Android Auto", "Senstream" };
     static const char *const LYRICS[] = { "Play a song over CarPlay, Android Auto or in Senstream", "Looking for the lyrics...", "", "No synced lyrics for this song", "Instrumental", "The lyrics cannot be fetched right now. Trying again." };
     put("title", s.title); put("artist", s.artist);
-    put("message", LYRICS[s.lyrics]);
+    bool held = g_settings.parked && car_moving && s.from;      /* the song goes on, so the lyrics are at the right place afterwards */
+    put("message", held ? "The lyrics show only while parked" : LYRICS[s.lyrics]);
     put("line0", s.line[0]); put("line1", s.line[1]); put("line2", s.line[2]); put("line3", s.line[3]);
     int n = fmt(t, sizeof t, "%s%s%d:%02d", FROM[s.from], s.on ? "  " : "  paused  ", s.at / 60000, s.at / 1000 % 60);
     if (s.length) fmt(t + n, sizeof t - n, " / %d:%02d", s.length / 60000, s.length / 1000 % 60);
@@ -230,7 +233,7 @@ private:
     put("time", s.from ? t : "");
     fmt(t, sizeof t, "CarPlay: %s, %u updates of the time. Android Auto: %s", WATCH[p.watch], p.updates, WATCH[a.watch]);
     put("details", t);
-    fmt(t, sizeof t, "%s|%d|%s|%s", s.title, s.lyrics, s.line[1], s.line[2]);
+    fmt(t, sizeof t, "%s|%d|%s|%s", s.title, held ? -1 : s.lyrics, s.line[1], s.line[2]);
     if (!str_eq(t, before)) { str_copy(before, sizeof before, t); view->quickWindow()->update(); }
   }
 
@@ -274,6 +277,7 @@ static void shell_static_metacall(QObject *o, QMetaObject::Call c, int id, void 
   else if (id == 6) settings_hide();
   else if (id == 7) settings_size(-1);
   else if (id == 8) settings_size(1);
+  else if (id == 9) settings_parked();
   if (id > 5) s->showSettings();
 }
 
@@ -337,6 +341,7 @@ void shell_qml_loaded(Shell *shell)
     link_signal(root, "2hide()", shell, "1onHide()", "hide");
     link_signal(root, "2smaller()", shell, "1onSmaller()", "smaller");
     link_signal(root, "2bigger()", shell, "1onBigger()", "bigger");
+    link_signal(root, "2parked()", shell, "1onParked()", "parked");
   }
   else LOG("[view] the QML did not load");
   shell->start();

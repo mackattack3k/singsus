@@ -23,7 +23,7 @@ Made on a Mac with the app's own screen (`tools/preview.py`). The song is Amazin
 
 | Settings |
 |---|
-| <img src="docs/screenshots/settings.png" width="360" alt="Hide the title and artist, and the size of the lyrics"> |
+| <img src="docs/screenshots/settings.png" width="360" alt="Hide the title and artist, only while parked, and the size of the lyrics"> |
 
 ## What it works with
 
@@ -64,6 +64,8 @@ You need:
 **Settings**, in the full screen:
 
 - **Hide the title and artist**, to guess the song from the lyrics. Tap where the title is to see the answer. The next song is hidden again
+- **Only while parked**: no lyrics while the car moves. Off from the start. The car only tells when this changes, so if you open Singsus while driving the
+  lyrics may show until the next time it does
 - **Size of the lyrics**: small, normal or big. With big, only the line to sing now and the next one show
 
 ## If no lyrics show

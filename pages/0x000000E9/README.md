@@ -15,6 +15,7 @@
 ## Settings
 
 - **Hide the title and artist**, to guess the song from the lyrics. Tap where the title is to see the answer
+- **Only while parked**: no lyrics while the car moves. Off from the start
 - **Size of the lyrics**: small, normal or big
 
 ## If no lyrics show
