@@ -1,15 +1,81 @@
-# Singsus
+# Singsus, synced lyrics for the car
 
-Synced lyrics on a Volvo Sensus head unit with software 3.2, for the song that plays. Unofficial, not by Volvo, Apple, Google or Spotify.
+The lyrics of the song that plays, line by line as it is sung, on Volvo Sensus head units with software 3.2. It works with CarPlay and any
+music app on the phone, for example Spotify or Apple Music. It is an app of its own and changes nothing in the car's system.
 
-**Works in a car with CarPlay (0.2.0). Android Auto is not tried in a car yet.** Unofficial software can damage the head unit. You use it at your own risk.
+> [!CAUTION]
+> **Installing unofficial software can permanently damage your car's head unit.** This software is provided as is, with no warranty. You use it entirely at your own risk, and the authors accept no responsibility for any damage.
+>
+> **It is only for the IHU 3.2**, and tried in one car so far.
+>
+> Apps have full access to the head unit. Only install apps from people you trust.
 
-| Plays in | Title and artist | Time in the song |
+> [!IMPORTANT]
+> **This project is not affiliated with Volvo, Apple, Google, Spotify or LRCLIB in any way.** No Volvo files or firmware are included or will be provided.
+
+## Screenshots
+
+Made on a Mac with the app's own screen and made-up lyrics (`tools/preview.py`).
+
+| Full screen | On the home screen |
+|---|---|
+| <img src="docs/screenshots/full.png" width="360" alt="The title at the top, the line to sing now in big letters, and buttons to move the lyrics"> | <img src="docs/screenshots/small.png" width="360" alt="The line to sing now and the next one"><br><br>**A song without lyrics**<br><br><img src="docs/screenshots/none.png" width="360" alt="No synced lyrics for this song"> |
+
+## What it works with
+
+| Plays in | Lyrics | Tried in a car |
 |---|---|---|
-| CarPlay, any app on the phone | from the unit | from the unit |
-| Android Auto, any app on the phone | from the unit | counted from when the title changes. The unit does not keep it |
-| Senstream, a version with `src/share.h` | from Senstream | from Senstream |
-| Radio | not yet | not yet |
+| CarPlay, any music app | yes, they follow the song | yes |
+| Android Auto, any music app | yes, if you start the song from the beginning. If not, move them with the buttons | not yet |
+| [Senstream](https://github.com/mackattack3k/senstream) | when a version that shares its song is out ([issue 77](https://github.com/mackattack3k/senstream/issues/77)) | not yet |
+| Radio, Bluetooth, USB | no | |
+
+## How to install
+
+You need:
+
+- A Sensus head unit with **IHU 3.2**
+- [Homebrew](https://github.com/aaayd/SPAppstore) on it. Its page tells how to install it
+- Internet in the car, to fetch the lyrics
+
+**From a USB stick:**
+
+1. Download the `.vbf` of the newest release under [Releases](https://github.com/mackattack3k/singsus/releases).
+2. Put it on a USB stick that is formatted as FAT32. Not in a folder.
+3. In the car, open Homebrew, then **Repositories**, **Install from USB**, and pick Singsus.
+4. Take the stick out. Singsus is among the apps in the car.
+
+**Through Homebrew:** this works when this repository is public, which it is not yet. Open Homebrew, then **Repositories**, **Add repository**, and type
+`mackattack3k/singsus@homebrew`. Singsus is then on the **Apps** tab: tap **Install**.
+
+**To update**, install the newer version the same way. It goes over the old one. Through Homebrew it comes as an **Update** on the **Apps** tab.
+
+## How to use it
+
+1. Connect the phone and play a song.
+2. Open Singsus. The small view shows the line to sing now and the next one.
+3. Tap it for the full screen.
+4. If the lyrics are ahead of the song, press **-1**. If they are behind, press **+1**. It moves them by a line, until the next song.
+
+## If no lyrics show
+
+| It says | What it means |
+|---|---|
+| Play a song over CarPlay... | Singsus sees no song. Check that it plays over CarPlay or Android Auto, and not over Bluetooth |
+| No synced lyrics for this song | The song is not in [LRCLIB](https://lrclib.net), or only without times. Anyone can add lyrics to it |
+| Instrumental | LRCLIB says that nobody sings in it |
+| The lyrics cannot be fetched... | The car has no internet, or LRCLIB does not answer. It tries again by itself |
+
+The small grey text in the full screen says if Singsus can read CarPlay and Android Auto in your car. If it says "other software", your unit
+has another version than the one Singsus knows, and it reads nothing.
+
+### Logs
+
+Make a folder `Singsus` on a USB stick, put it in and open Singsus for ten seconds. The logs of the last runs land on it, also of those
+without the stick. No titles are in them.
+
+**Radio, to find where its text is:** make a folder `radio` inside `Singsus` on the stick. Play a station that shows the song, open Singsus,
+write down what the car shows, and wait two minutes. `radio1.bin` and `radio2.bin` are then a copy of the radio program's memory. Do not publish them.
 
 ## How it works
 
@@ -20,25 +86,8 @@ the build those places are known for. On other software it says so and reads not
 The lyrics come from [LRCLIB](https://lrclib.net) (`src/lyrics.c`). It is sent the title, artist, album and length of each song, and nothing about you or the car.
 If the car has no internet it tries again, at most once a minute.
 
-In full screen, -1 and +1 move the lyrics by a line, until the next song.
-
-## How to install
-
-You need a Sensus **IHU 3.2** with [Homebrew](https://github.com/aaayd/SPAppstore).
-
-1. Put the `.vbf` of the newest release under [Releases](https://github.com/mackattack3k/singsus/releases) on a USB stick.
-2. In the car, open Homebrew, then **Repositories**, **Install from USB**, and pick Singsus.
-3. Play a song and open Singsus. Tap it for the full screen.
-
-Once this repository is public, Homebrew can also fetch it: **Repositories**, **Add repository**, `mackattack3k/singsus@homebrew`.
-
-## Logs
-
-Make a folder `Singsus` on a USB stick, put it in and open Singsus for ten seconds. The logs of the last runs land on it, also of those
-without the stick. No titles are in them.
-
-**Radio, to find where its text is:** make a folder `radio` inside `Singsus` on the stick. Play a station that shows the song, open Singsus,
-write down what the car shows, and wait two minutes. `radio1.bin` and `radio2.bin` are then a copy of the radio program's memory. Do not publish them.
+Android Auto gives the unit the time in the song, but the unit does not keep it. So there it is counted from when the title changes. Senstream
+shares its song in a named piece of memory (`src/share.h`).
 
 ## Test
 
