@@ -42,15 +42,16 @@ You need:
 - [Homebrew](https://github.com/aaayd/SPAppstore) on it. Its page tells how to install it
 - Internet in the car, to fetch the lyrics
 
+**Through Homebrew:** in the car, open Homebrew, then **Repositories**, **Discover**, and add Singsus. If it is not listed there, choose
+**Add repository** instead and type `mackattack3k/singsus@homebrew`.
+Singsus is then on the **Apps** tab: tap **Install**.
+
 **From a USB stick:**
 
 1. Download the `.vbf` of the newest release under [Releases](https://github.com/mackattack3k/singsus/releases).
 2. Put it on a USB stick that is formatted as FAT32. Not in a folder.
 3. In the car, open Homebrew, then **Repositories**, **Install from USB**, and pick Singsus.
 4. Take the stick out. Singsus is among the apps in the car.
-
-**Through Homebrew:** this works when this repository is public, which it is not yet. Open Homebrew, then **Repositories**, **Add repository**, and type
-`mackattack3k/singsus@homebrew`. Singsus is then on the **Apps** tab: tap **Install**.
 
 **To update**, install the newer version the same way. It goes over the old one. Through Homebrew it comes as an **Update** on the **Apps** tab.
 
@@ -125,7 +126,7 @@ After each merge, a pull request `chore: release X.Y.Z` is opened or updated (`t
 was tested is published under Releases, with a checksum. It is opened as a GitHub App: the variable `RELEASE_APP_CLIENT_ID` and the
 secret `RELEASE_APP_KEY`.
 
-While the repository is private it stops there. When it is public, the release is also added to `spappstore.json`, the list that Homebrew
+The release is then added to `spappstore.json`, the list that Homebrew
 reads: on the branch `homebrew`, and on `main`, where Discover looks, by a pull request of its own.
 
 Singsus's page in Homebrew is `pages/0x000000E9`, with the pictures in `docs/screenshots` (`tools/preview.py`).
