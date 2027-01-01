@@ -2,7 +2,7 @@
 
 Synced lyrics on a Volvo Sensus head unit with software 3.2, for the song that plays. Unofficial, not by Volvo, Apple, Google or Spotify.
 
-**The lyrics are not tried in a car yet.** Unofficial software can damage the head unit. You use it at your own risk.
+**Works in a car with CarPlay (0.2.0). Android Auto is not tried in a car yet.** Unofficial software can damage the head unit. You use it at your own risk.
 
 | Plays in | Title and artist | Time in the song |
 |---|---|---|
