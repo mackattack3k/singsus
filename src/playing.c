@@ -122,12 +122,14 @@ int car_read(playing *p, read_fn rd, u32 now)
   static char t[4][TEXT_SIZE], again[TEXT_SIZE];       /* source, artist, album, title. The picture is of no use */
   static char song[3][TEXT_SIZE];
   u32 o[19], link[5], v[7];
-  if (!at && !(at = car_find(rd, now))) return 0;
+  if (!at && !(at = car_find(rd, now))) { memset(song, 0, sizeof song); return counted(p, song, 0, now); }      /* no object, no song */
   if (!rd(at, o, sizeof o)) { at = 0; return -1; }     /* the program may have ended: it is looked for again */
   if (!is_car(rd, o)) { at = 0; return 0; }
-  for (u32 i = 0, next = o[18]; i < 4; i++, next = link[1]) {      /* a list of its variables. Each points back at it */
+  for (u32 k = 0, next = 0; k < 8; k++, next = link[1]) {          /* a list of its variables. Each points back at it. All of them twice, as the next song may come meanwhile */
+    u32 i = k % 4;
+    if (!i) next = o[18];
     if (!rd(next, link, sizeof link) || !rd(link[4], v, sizeof v) || v[4] != at) return 0;
-    if (!letters(rd, v[6], t[i]) || !letters(rd, v[6], again) || !str_eq(t[i], again)) return 0;
+    if (!letters(rd, v[6], k < 4 ? t[i] : again) || (k >= 4 && !str_eq(t[i], again))) return 0;
   }
   int is_song = t[1][0] && t[3][0];
   str_copy(song[0], TEXT_SIZE, is_song ? t[1] : ""); str_copy(song[1], TEXT_SIZE, is_song ? t[3] : ""); str_copy(song[2], TEXT_SIZE, is_song ? t[2] : "");
