@@ -14,15 +14,17 @@ static lock lk;
 static lyrics have, fresh;                             /* have: with the lock. fresh: the lyrics thread's own */
 static track have_for, want;                           /* want: the song that plays, as the lyrics thread knows it */
 static int have_state;
-static int shift;                                      /* ms, from song_shift */
-static int delay;                                      /* ms, from song_delay */
+static int shift, delay;                               /* ms, from song_shift and song_delay. Of the song and the source that now_playing saw last */
 static volatile int stop;                              /* another song has begun: what is being fetched is not wanted */
 
 /* ---- what plays. With the lock ---- */
+static int same(const track *a, const track *b) { return str_eq(a->title, b->title) && str_eq(a->artist, b->artist); }
+
 static void now_playing(song *s, track *t)
 {
   static playing p[2];
-  static int last;
+  static track timed;                                  /* what shift and delay are for, and from which source */
+  static int last, timed_from;
   u32 now = GetTickCount();
   int there[FROMS] = { 0 }, on[FROMS] = { 0 }, count = 0, one = 0;
   for (int i = 0; i < 2; i++) {
@@ -41,8 +43,9 @@ static void now_playing(song *s, track *t)
     t->length = q->length; s->at = playing_ms(q, now);
   }
   s->length = t->length;
+  if (!same(t, &timed) || last != timed_from) { timed = *t; timed_from = last; shift = 0; delay = s->counted || !t->title[0] ? 0 : delay_of(t->title, t->artist); }
+  s->delay = delay;
 }
-static int same(const track *a, const track *b) { return str_eq(a->title, b->title) && str_eq(a->artist, b->artist); }
 
 static u32 sung(const song *s) { int ms = (int)s->at + (int)EARLY + shift - delay - g_settings.delay; return ms < 0 ? 0 : (u32)ms; }
 
@@ -65,7 +68,7 @@ void song_delay(int by)
   static track t;
   lock_in(&lk);
   now_playing(&s, &t);
-  if (t.title[0] && same(&t, &want)) { delay = delay_step(delay, by); if (!s.counted) delay_keep(t.title, t.artist, delay); }
+  if (t.title[0]) { delay = delay_step(delay, by); if (!s.counted) delay_keep(t.title, t.artist, delay); }
   lock_out(&lk);
 }
 
@@ -75,7 +78,6 @@ void song_tell(song *s)
   lock_in(&lk);
   now_playing(s, &t);
   str_copy(s->title, sizeof s->title, t.title); str_copy(s->artist, sizeof s->artist, t.artist);
-  s->delay = same(&t, &want) ? delay : 0;
   s->lyrics = !t.title[0] ? LYRICS_NONE : same(&t, &have_for) ? have_state : LYRICS_ASKING;
   int i = s->lyrics == LYRICS_FOUND ? lyrics_at(&have, sung(s)) : 0;
   for (int k = 0; k < 4; k++) {
@@ -115,7 +117,7 @@ static void fetcher(void *unused)
     lock_in(&lk);
     now_playing(&s, &t);
     int new_one = !same(&t, &want);
-    if (new_one) { want = t; stop = 0; shift = 0; delay = s.counted ? 0 : delay_of(t.title, t.artist); }
+    if (new_one) { want = t; stop = 0; }
     want.length = t.length; str_copy(want.album, sizeof want.album, t.album);
     lock_out(&lk);
     if (new_one) { since = now; again = now; wait = 0; state = t.title[0] ? LYRICS_ASKING : LYRICS_NONE; if (s.from) LOG("[song] another one, from %s", s.from == FROM_CARPLAY ? "CarPlay" : "Android Auto"); }
