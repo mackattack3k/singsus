@@ -5,6 +5,7 @@ import glob
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -51,6 +52,10 @@ if not os.path.exists(lib):
 exe = os.path.join(out, "lyrics_test")
 subprocess.check_call(FLAGS + ['-DAPP_VERSION="test"', "-I", os.path.join(BR, "inc"), "-o", exe, os.path.join(HERE, "tests", "lyrics_test.c"), os.path.join(HERE, "tests", "host_os.c")]
                       + [os.path.join(SRC, f) for f in ("lyrics.c", "http.c", "json.c", "util.c")] + [lib])
+delays, files = os.path.join(out, "delays_test"), os.path.join(out, "files")
+shutil.rmtree(files, ignore_errors=True); os.makedirs(files)
+subprocess.check_call(FLAGS + ["-o", delays] + [os.path.join(HERE, *p) for p in (("tests", "delays_test.c"), ("tests", "host_os.c"), ("src", "delays.c"), ("src", "settings.c"), ("src", "util.c"))])
+bad |= subprocess.call([delays, files], env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lrclib); threading.Thread(target=srv.serve_forever, daemon=True).start()
 # what it has at the end is not given back, which only Linux looks for
 r = subprocess.run([exe, "http://127.0.0.1:%d" % srv.server_port, HERE], stderr=subprocess.PIPE, text=True, errors="replace", env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))

@@ -59,7 +59,9 @@ Singsus is then on the **Apps** tab: tap **Install**.
 1. Connect the phone and play a song.
 2. Open Singsus. The small view shows the line to sing now and the next one.
 3. Tap it for the full screen.
-4. If the lyrics are ahead of the song, press **-1**. If they are behind, press **+1**. It moves them by a line, until the next song.
+4. At the wrong line? The **arrows** move the lyrics a line back or forth, until the next song.
+5. A bit ahead of the song? Press **+** under Delay, and they come half a second later. Behind? Press **-**. With CarPlay the delay is remembered for
+   that song. With Android Auto it is not, as it depends on where in the song you began.
 
 **Settings**, in the full screen:
 
@@ -67,6 +69,7 @@ Singsus is then on the **Apps** tab: tap **Install**.
 - **Only while parked**: no lyrics while the car moves. Off from the start. The car only tells when this changes, so if you open Singsus while driving the
   lyrics may show until the next time it does
 - **Size of the lyrics**: small, normal or big. With big, only the line to sing now and the next one show
+- **Delay for all songs**: if the lyrics are always a bit ahead or behind in your car. The delay of a song is added to it
 
 ## If no lyrics show
 
@@ -96,6 +99,8 @@ the build those places are known for. On other software it says so and reads not
 
 The lyrics come from [LRCLIB](https://lrclib.net) (`src/lyrics.c`). It is sent the title, artist, album and length of each song, and nothing about you or the car.
 If the car has no internet it tries again, at most once a minute.
+
+The delays are in `data/delays.bin` (`src/delays.c`), for the 500 songs that got one last. Other apps can read that file, so it has a number for each song and no titles.
 
 Android Auto gives the unit the time in the song, but the unit does not keep it. So there it is counted from when the title changes.
 

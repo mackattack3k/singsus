@@ -21,8 +21,11 @@ Item {
     property string line2: ""
     property string line3: ""
     signal full()
-    signal back()                                 // the lyrics are ahead: a line back
+    signal back()                                 // a line back, until the next song
     signal forth()
+    property int delay: 0                         // of this song, ms. Above 0 the lyrics come later
+    signal later()
+    signal sooner()
     property int hideSong: 0                      // the settings, kept in src/settings.c
     property int parkedOnly: 0
     property int textSize: 1                      // 0 small, 1 normal, 2 big
@@ -30,6 +33,10 @@ Item {
     signal parked()
     signal smaller()
     signal bigger()
+    property int allDelay: 0                      // of all songs
+    signal allLater()
+    signal allSooner()
+    function seconds(ms) { return ms == 0 ? "0 s" : (ms > 0 ? "+" : "\u2212") + (Math.abs(ms) / 1000).toFixed(1) + " s" }
 
     property bool settings: false                 // the page with them is open
     property bool answer: false                   // the hidden title is shown, until the next song
@@ -55,31 +62,55 @@ Item {
             Text { id: who; anchors.top: name.bottom; width: name.width; text: plane.secret ? "" : plane.artist; color: "#a9afbd"; font.pixelSize: plane.small ? 22 : 28; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText }
 
             Column {
-                anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : 0
+                anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : -42
                 width: parent.width
                 spacing: plane.small ? 12 : 36
                 visible: plane.message == ""
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; text: plane.line1 || "\u266a"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 2 : plane.textSize < 2 ? 4 : 5; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                property bool crowded: !plane.small && plane.textSize > 0 && active.lineCount > plane.textSize + 2      // the line that is sung needs the room of those around it
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2 && !parent.crowded; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { id: active; width: parent.width; text: plane.line1 || "\u266a"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 2 : plane.textSize < 2 ? 4 : 5; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !(parent.crowded && plane.textSize == 2); text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small || plane.textSize == 2 ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2 && !parent.crowded; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
             }
             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : 0; width: parent.width; text: plane.message; color: "#a9afbd"; font.pixelSize: plane.small ? 28 : 40; wrapMode: Text.Wrap; textFormat: Text.PlainText }
 
-            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; text: plane.time; color: "#8fd0ff"; font.pixelSize: plane.small ? 20 : 26 }
-            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 56; visible: !plane.small; text: plane.details; color: "#565c6b"; font.pixelSize: 18 }
+            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: plane.small ? 20 : 128; text: plane.time; color: "#8fd0ff"; font.pixelSize: plane.small ? 20 : 26 }
+            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 164; visible: !plane.small; text: plane.details; color: "#565c6b"; font.pixelSize: 18 }
         }
-        Row {
-            anchors.right: parent.right; anchors.rightMargin: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
+        Row {                                     // a line back or forth
+            x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
             spacing: 16
             visible: !plane.small && plane.message == ""
             Repeater {
                 model: 2
                 Rectangle {
                     width: 116; height: 92; radius: 16; color: press.pressed ? "#3a4152" : "#1c212c"
-                    Text { anchors.centerIn: parent; text: index ? "+1" : "\u22121"; color: "#c8ccd6"; font.pixelSize: 34 }
+                    Item {                        // a chevron of two strokes, as the unit's font may have none
+                        anchors.centerIn: parent; width: 44; height: 24; rotation: index ? 180 : 0
+                        Rectangle { x: -2; y: 9; width: 30; height: 6; radius: 3; rotation: -45; color: "#c8ccd6"; antialiasing: true }
+                        Rectangle { x: 16; y: 9; width: 30; height: 6; radius: 3; rotation: 45; color: "#c8ccd6"; antialiasing: true }
+                    }
                     MouseArea { id: press; anchors.fill: parent; onClicked: index ? plane.forth() : plane.back() }
                 }
+            }
+        }
+        Row {                                     // the delay of this song
+            anchors.right: parent.right; anchors.rightMargin: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
+            visible: !plane.small && plane.message == ""
+            Rectangle {
+                width: 116; height: 92; radius: 16; color: less.pressed ? "#3a4152" : "#1c212c"
+                Text { anchors.centerIn: parent; text: "\u2212"; color: "#c8ccd6"; font.pixelSize: 42 }
+                MouseArea { id: less; anchors.fill: parent; onClicked: plane.sooner() }
+            }
+            Item {
+                width: 150; height: 92
+                Text { y: 10; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Delay"; color: "#8a90a0"; font.pixelSize: 22 }
+                Text { y: 40; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: plane.seconds(plane.delay); color: "white"; font.pixelSize: 32 }
+            }
+            Rectangle {
+                width: 116; height: 92; radius: 16; color: more.pressed ? "#3a4152" : "#1c212c"
+                Text { anchors.centerIn: parent; text: "+"; color: "#c8ccd6"; font.pixelSize: 42 }
+                MouseArea { id: more; anchors.fill: parent; onClicked: plane.later() }
             }
         }
         MouseArea { x: 0; y: 0; width: parent.width - 200; height: 130; enabled: plane.secret && !plane.small; onClicked: plane.answer = true }
@@ -106,7 +137,7 @@ Item {
             }
 
             Item {
-                x: 32; y: 150; width: parent.width - 64; height: 120
+                x: 32; y: 104; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Hide the title and artist"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: "Guess the song. Tap where the title is to see it"; color: "#8a90a0"; font.pixelSize: 24 }
                 Rectangle {
@@ -115,9 +146,9 @@ Item {
                 }
                 MouseArea { anchors.fill: parent; onClicked: plane.hide() }
             }
-            Rectangle { x: 32; y: 284; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Rectangle { x: 32; y: 210; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
-                x: 32; y: 300; width: parent.width - 64; height: 120
+                x: 32; y: 212; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Only while parked"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: "No lyrics while the car moves"; color: "#8a90a0"; font.pixelSize: 24 }
                 Rectangle {
@@ -126,9 +157,9 @@ Item {
                 }
                 MouseArea { anchors.fill: parent; onClicked: plane.parked() }
             }
-            Rectangle { x: 32; y: 434; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Rectangle { x: 32; y: 318; width: parent.width - 64; height: 1; color: "#2a303d" }
             Item {
-                x: 32; y: 450; width: parent.width - 64; height: 120
+                x: 32; y: 320; width: parent.width - 64; height: 104
                 Text { y: 14; text: "Size of the lyrics"; color: "white"; font.pixelSize: 34 }
                 Text { y: 62; text: ["Small", "Normal", "Big"][plane.textSize]; color: "#8a90a0"; font.pixelSize: 24 }
                 Row {
@@ -144,9 +175,26 @@ Item {
                     }
                 }
             }
-            Rectangle { x: 32; y: 584; width: parent.width - 64; height: 1; color: "#2a303d" }
-            Column {                              // the same sizes, colours and lines as in the full screen
-                x: 32; y: 620; width: parent.width - 64; spacing: 36
+            Rectangle { x: 32; y: 426; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Item {
+                x: 32; y: 428; width: parent.width - 64; height: 104
+                Text { y: 14; text: "Delay for all songs"; color: "white"; font.pixelSize: 34 }
+                Text { y: 62; text: plane.seconds(plane.allDelay) + (plane.allDelay > 0 ? ", the lyrics come later" : plane.allDelay < 0 ? ", the lyrics come sooner" : ""); color: "#8a90a0"; font.pixelSize: 24 }
+                Row {
+                    anchors.right: parent.right; y: 12; spacing: 16
+                    Repeater {
+                        model: 2
+                        Rectangle {
+                            width: 116; height: 92; radius: 16; color: tune.pressed ? "#3a4152" : "#1c212c"
+                            Text { anchors.centerIn: parent; text: index ? "+" : "\u2212"; color: "#c8ccd6"; font.pixelSize: 42 }
+                            MouseArea { id: tune; anchors.fill: parent; onClicked: index ? plane.allLater() : plane.allSooner() }
+                        }
+                    }
+                }
+            }
+            Rectangle { x: 32; y: 534; width: parent.width - 64; height: 1; color: "#2a303d" }
+            Column {                              // the same sizes, colours and lines as in the full screen, closer
+                x: 32; y: 556; width: parent.width - 64; spacing: 12
                 Text { visible: plane.textSize < 2; text: "The line before"; color: "#565c6b"; font.pixelSize: plane.rest }
                 Text { width: parent.width; text: "The line to sing"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap }
                 Text { text: "The next line"; color: "#8a90a0"; font.pixelSize: plane.next }

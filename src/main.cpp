@@ -2,6 +2,7 @@
  *
  * It registers with the unit under the ID on its command line (args.h), shows qml\main.qml with the unit's own Qt 5.1, answers the
  * HMI (shell.cpp), and reads what plays on a thread of its own (watcher.c). The start-up is from aaayd's apps, which run in cars. */
+#include "delays.h"
 #include "view.h"
 #include "args.h"
 
@@ -34,6 +35,7 @@ extern "C" int ihu_main(void)
   log_run();
   os_start();
   settings_load();
+  delays_load();
   net_start();
 
   /* Qt objects live for the whole process: allocated generously, never freed */

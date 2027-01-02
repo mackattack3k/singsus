@@ -22,8 +22,10 @@ void *os_alloc(size_t n) { return calloc(1, n); }
 void os_free(void *p) { free(p); }
 void os_log(const char *f, ...) { char t[1000]; va_list ap; va_start(ap, f); fmt_v(t, sizeof t, f, ap); va_end(ap); fprintf(stderr, "%s\n", t); }
 typedef struct { void (*fn)(void *); void *arg; } job;
-static void *run(void *p) { job j = *(job *)p; free(p); j.fn(j.arg); return 0; }
-void os_thread(const char *name, void (*fn)(void *), void *arg) { pthread_t t; job *j = malloc(sizeof *j); (void)name; j->fn = fn; j->arg = arg; pthread_create(&t, 0, run, j); pthread_detach(t); }
+static int jobs;                                       /* threads that are not done */
+static void *run(void *p) { job j = *(job *)p; free(p); j.fn(j.arg); __atomic_sub_fetch(&jobs, 1, __ATOMIC_SEQ_CST); return 0; }
+void host_done(void) { while (__atomic_load_n(&jobs, __ATOMIC_SEQ_CST)) usleep(1000); }
+void os_thread(const char *name, void (*fn)(void *), void *arg) { pthread_t t; job *j = malloc(sizeof *j); (void)name; j->fn = fn; j->arg = arg; __atomic_add_fetch(&jobs, 1, __ATOMIC_SEQ_CST); pthread_create(&t, 0, run, j); pthread_detach(t); }
 void os_lock(int l) { pthread_mutex_lock(&locks[l]); }
 void os_unlock(int l) { pthread_mutex_unlock(&locks[l]); }
 void os_random(u8 *p, u32 n) { arc4random_buf(p, n); }

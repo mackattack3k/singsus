@@ -44,10 +44,10 @@ int lyrics_read(lyrics *l, const char *p)
   return l->count;
 }
 
-int lyrics_at(const lyrics *l, u32 ms)
+int lyrics_at(const lyrics *l, int ms)
 {
   int i = -1;
-  while (i + 1 < l->count && l->line[i + 1].ms <= ms) i++;
+  while (i + 1 < l->count && (int)l->line[i + 1].ms <= ms) i++;
   return i;
 }
 
