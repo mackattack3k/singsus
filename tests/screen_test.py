@@ -70,5 +70,9 @@ for size in range(3):
         if name != "small": check("size %d, %s: a long line shows to its end" % (size, name), not now[5])
 put(**FULL, textSize=1, delay=0); asked.clear(); tap(82, 958); tap(214, 958); check("the arrows move a line", asked == ["back", "forth"] and shows("0 s"))
 asked.clear(); tap(420, 958); check("a tap on \u2212: sooner", asked == ["sooner"] and shows("\u22120.5 s")); [tap(690, 958) for _ in range(4)]; check("and on +: later", asked[1:] == ["later"] * 4 and shows("+1.5 s")); picture("delay")
+for size in range(3):
+    for name, place in (("full", FULL), ("car", CAR)):
+        put(**place, textSize=size, line1=LONG + " and then some more of it"); picture("long_%s%d" % (name, size)); lines = [t for t in texts() if t[0].startswith(LONG)]
+        check("size %d, %s: a line that is longer still has room too" % (size, name), min(t[1] for t in lines) >= max(t[2] for t in texts() if t[0] in ("The Title", "The Artist")) and max(t[2] for t in lines) <= {"full": 836, "car": 724}[name])
 put(**SMALL, settings=True); check("no settings in the small view", not shows("Size of the lyrics"))
 sys.exit(wrong > 0)

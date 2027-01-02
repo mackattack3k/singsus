@@ -66,10 +66,11 @@ Item {
                 width: parent.width
                 spacing: plane.small ? 12 : 36
                 visible: plane.message == ""
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; text: plane.line1 || "\u266a"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 2 : plane.textSize < 2 ? 4 : 5; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small || plane.textSize == 2 ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
-                Text { width: parent.width; visible: !plane.small && plane.textSize < 2; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
+                property bool crowded: !plane.small && plane.textSize > 0 && active.lineCount > plane.textSize + 2      // the line that is sung needs the room of those around it
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2 && !parent.crowded; text: plane.line0; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { id: active; width: parent.width; text: plane.line1 || "\u266a"; color: "white"; font.pixelSize: plane.big; font.bold: true; wrapMode: Text.Wrap; maximumLineCount: plane.small ? 2 : plane.textSize < 2 ? 4 : 5; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !(parent.crowded && plane.textSize == 2); text: plane.line2; color: "#8a90a0"; font.pixelSize: plane.next; wrapMode: Text.Wrap; maximumLineCount: plane.small || plane.textSize == 2 ? 1 : 2; elide: Text.ElideRight; textFormat: Text.PlainText }
+                Text { width: parent.width; visible: !plane.small && plane.textSize < 2 && !parent.crowded; text: plane.line3; color: "#565c6b"; font.pixelSize: plane.rest; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText }
             }
             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : 0; width: parent.width; text: plane.message; color: "#a9afbd"; font.pixelSize: plane.small ? 28 : 40; wrapMode: Text.Wrap; textFormat: Text.PlainText }
 

@@ -4,11 +4,13 @@
 #include "../src/settings.h"
 #include "../src/os.h"
 void host_folders(const char *project, const char *data);
+void host_done(void);
 static int bad;
 #define IS(a, b) do { long x = (long)(a), y = (long)(b); if (x != y) { printf("FAIL line %d: %s is %ld, not %ld\n", __LINE__, #a, x, y); bad = 1; } } while (0)
 static const char *name(int i) { static char t[20]; fmt(t, sizeof t, "Song %d", i); return t; }
-static int saved(const char *file, u32 size) { for (int i = 0; i < 200; i++, os_sleep(10)) { u32 n; u8 *p = os_load(file, &n); os_free(p); if (p && n == size) return 1; } return 0; }
-static int kept(int ms) { for (int i = 0; i < 200; i++, os_sleep(10)) { u32 n; int *p = (int *)os_load("delays.bin", &n), ok = p && n == 8 && p[1] == ms; os_free(p); if (ok) return 1; } return 0; }      /* the only one in the file */
+/* what is in the file when every save is done */
+static int saved(const char *file, u32 size) { u32 n; host_done(); u8 *p = os_load(file, &n); os_free(p); return p && n == size; }
+static int kept(int ms) { u32 n; host_done(); int *p = (int *)os_load("delays.bin", &n), ok = p && n == 8 && p[1] == ms; os_free(p); return ok; }      /* the only one */
 int main(int n, char **v)
 {
   (void)n;
@@ -22,7 +24,7 @@ int main(int n, char **v)
   for (int i = 0; i < DELAYS_MOST; i++) delay_keep(name(i), "A", 500 + i);
   delay_keep(name(0), "A", 1000); delay_keep("New", "A", 2000);                                      /* full: 0 is new again, so 1 goes */
   IS(delay_of(name(0), "A"), 1000); IS(delay_of(name(1), "A"), 0); IS(delay_of(name(2), "A"), 502); IS(delay_of("New", "A"), 2000);
-  os_sleep(300); IS(saved("delays.bin", 8 * DELAYS_MOST), 1); delays_load(); IS(delay_of("New", "A"), 2000); IS(delay_of(name(2), "A"), 502);
+  IS(saved("delays.bin", 8 * DELAYS_MOST), 1); delays_load(); IS(delay_of("New", "A"), 2000); IS(delay_of(name(2), "A"), 502);
   IS(delay_step(0, 1), 500); IS(delay_step(-500, 1), 0); IS(delay_step(DELAY_MOST, 1), DELAY_MOST); IS(delay_step(-DELAY_MOST, -1), -DELAY_MOST);
 
   static const struct { const char *file; int delay, size; } OLD[] = { { "hide=1\npark=0\nsize=2\n", 0, 2 }, { "size=0\nlate=-1500\n", -1500, 0 }, { "late=99999999999\n", DELAY_MOST, 1 }, { "late=", 0, 1 }, { "late=x", 0, 1 } };

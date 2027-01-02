@@ -17,7 +17,7 @@ int main(int n, char **v)
   IS(lyrics_read(&l, "[ar:Someone]\n[00:01.50] One\n[00:03.00]\n[01:02.345]Two [live]\r\n"), 3);
   IS(l.line[0].ms, 1500); IS(l.line[2].ms, 62345);
   TEXT(l.text + l.line[0].at, "One"); TEXT(l.text + l.line[1].at, ""); TEXT(l.text + l.line[2].at, "Two [live]");
-  IS(lyrics_at(&l, 0), -1); IS(lyrics_at(&l, 1500), 0); IS(lyrics_at(&l, 5000), 1); IS(lyrics_at(&l, 9000000), 2);
+  IS(lyrics_at(&l, 0), -1); IS(lyrics_at(&l, -3750), -1); IS(lyrics_at(&l, 1500), 0); IS(lyrics_at(&l, 5000), 1); IS(lyrics_at(&l, 9000000), 2);
   IS(lyrics_read(&l, "[00:10.00][00:30.00]Chorus\n[00:20.00]Verse"), 3); TEXT(l.text + l.line[1].at, "Verse"); TEXT(l.text + l.line[2].at, "Chorus");
   IS(lyrics_read(&l, "no stamps [x] [1:] [00:aa]"), 0); IS(lyrics_read(&l, ""), 0); IS(lyrics_read(&l, "[00:01.00]"), 1);
   for (int i = 0, o = 0; i < 900; i++) o += snprintf(big + o, sizeof big - (size_t)o, "[%02d:%02d.00]a line that is a good deal longer than most\n", i / 60, i % 60);
