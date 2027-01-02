@@ -104,6 +104,12 @@ int main(void)
   car_put(0x16C, 0); IS(car_read(&c, car_rd, 33000), 0); car_put(0x16C, CAR_CODE); car_say("Senstream", "Någon", "", "Back");
   for (now = 33100; now < 35000; now += 100) car_read(&c, car_rd, now);
   IS(str_eq(c.text[TEXT_TITLE], "Back"), 1);                                                                               /* gone, and found again */
+  car_put(0x16C, 0); car_read(&c, car_rd, 50000);                                                                          /* and if it begins at the very end of a page */
+  car_put(0xFFC, CAR_CODE); car_put(0x1004, 0x37F2F00); car_put(0xFFC + 0x48, 0x37F2400);
+  for (u32 i = 0; i < 4; i++) { car_put(0x600 + 40 * i + 16, 0x37F2FFC); car_put(0x600 + 40 * i + 24, 0x37F3100 + 256 * i); }
+  car_text(0x1100, "Senstream"); car_text(0x1200, "Någon"); car_text(0x1300, ""); car_text(0x1400, "Edge");
+  for (now = 70000; now < 72000; now += 100) car_read(&c, car_rd, now);
+  IS(str_eq(c.text[TEXT_TITLE], "Edge"), 1);
   if (!bad) puts("ok");
   return bad;
 }

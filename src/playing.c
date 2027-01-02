@@ -103,10 +103,14 @@ static int is_car(read_fn rd, const u32 *w)            /* w: how the object begi
 static u32 car_find(read_fn rd, u32 now)
 {
   static u32 page[1024], from = CAR_FROM, done;
+  u32 w[3];
   if (from == CAR_TO) { if (now - done < 10000) return 0; from = CAR_FROM; }
   for (u32 end = from + 0x100000; from < end; from += sizeof page) {
     if (!rd(from, page, sizeof page)) continue;
-    for (u32 i = 0; i < 1022; i++) if (page[i] == CAR_CODE && is_car(rd, page + i)) { u32 at = from + 4 * i; from = CAR_FROM; return at; }
+    for (u32 i = 0; i < 1024; i++) {                   /* how it begins is read again, as it may go on in the next page */
+      u32 at = from + 4 * i;
+      if (page[i] == CAR_CODE && rd(at, w, sizeof w) && is_car(rd, w)) { from = CAR_FROM; return at; }
+    }
   }
   done = now;
   return 0;
