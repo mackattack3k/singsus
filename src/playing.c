@@ -120,7 +120,7 @@ int car_read(playing *p, read_fn rd, u32 now)
 {
   static u32 at;
   static char t[4][TEXT_SIZE], again[TEXT_SIZE];       /* source, artist, album, title. The picture is of no use */
-  static char song[3][TEXT_SIZE];
+  static char song[3][TEXT_SIZE], source[TEXT_SIZE];
   u32 o[19], link[5], v[7];
   if (!at && !(at = car_find(rd, now))) { memset(song, 0, sizeof song); return counted(p, song, 0, now); }      /* no object, no song */
   if (!rd(at, o, sizeof o)) { at = 0; return -1; }     /* the program may have ended: it is looked for again */
@@ -133,6 +133,7 @@ int car_read(playing *p, read_fn rd, u32 now)
   }
   int is_song = t[1][0] && t[3][0];
   str_copy(song[0], TEXT_SIZE, is_song ? t[1] : ""); str_copy(song[1], TEXT_SIZE, is_song ? t[3] : ""); str_copy(song[2], TEXT_SIZE, is_song ? t[2] : "");
+  if (!str_eq(source, t[0])) { str_copy(source, TEXT_SIZE, t[0]); p->text[TEXT_TITLE][0] = 0; }      /* the same song from another source begins again */
   return counted(p, song, (u32)is_song, now);
 }
 

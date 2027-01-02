@@ -109,6 +109,9 @@ int main(void)
   IS(str_eq(c.text[TEXT_TITLE], "Back"), 1);                                                                               /* gone, and found again */
   car_gone = 1; IS(car_read(&c, car_rd, 40000), -1); car_gone = 0;                                                         /* the program has ended */
   for (now = 41000; now < 43000; now += 100) car_read(&c, car_rd, now);
+  car_say("CarPlay", "Någon", "", "Same"); car_read(&c, car_rd, 43000); IS(playing_ms(&c, 45000), 2000);
+  car_say("USB", "Någon", "", "Same"); car_read(&c, car_rd, 45000); IS(playing_ms(&c, 45500), 500); IS(c.status, 1);          /* the same song from another source begins again */
+  now = 46000;
   for (int i = 1; i < 40; i++) {                                                                                           /* another song while it reads: never half of each */
     car_say("Senstream", "Någon", "", "Before"); car_read(&c, car_rd, now += 100); car_next = i; car_read(&c, car_rd, now += 100); car_next = 0;
     IS(str_eq(c.text[TEXT_TITLE], "After"), str_eq(c.text[TEXT_ARTIST], "Other"));
