@@ -18,10 +18,11 @@ static void put(u32 at, u32 v) { memcpy(auto_mem + at, &v, 4); }
 static void say(int which, u32 at, const char *s) { put(0x10 + 8 * (u32)which + 4, 0x500000 + at); utf16_of((u16 *)(auto_mem + at + 12), 300, s); }
 /* HMIManager.exe: the object at 0x37F216C, its variables and their texts behind it */
 static u8 car_mem[8192];                               /* at 0x37F2000 */
-static int car_reads;
+static int car_reads, car_gone;
 static int car_rd(u32 at, void *to, u32 n)
 {
   car_reads++;
+  if (car_gone) return 0;
   if (at == CAR_CODE) { memset(to, 0, n); return 1; }
   if (at < 0x37F2000 || at + n > 0x37F2000 + sizeof car_mem) return 0;
   memcpy(to, car_mem + (at - 0x37F2000), n);
@@ -104,6 +105,8 @@ int main(void)
   car_put(0x16C, 0); IS(car_read(&c, car_rd, 33000), 0); car_put(0x16C, CAR_CODE); car_say("Senstream", "Någon", "", "Back");
   for (now = 33100; now < 35000; now += 100) car_read(&c, car_rd, now);
   IS(str_eq(c.text[TEXT_TITLE], "Back"), 1);                                                                               /* gone, and found again */
+  car_gone = 1; IS(car_read(&c, car_rd, 40000), -1); car_gone = 0;                                                         /* the program has ended */
+  for (now = 41000; now < 43000; now += 100) car_read(&c, car_rd, now);
   car_put(0x16C, 0); car_read(&c, car_rd, 50000);                                                                          /* and if it begins at the very end of a page */
   car_put(0xFFC, CAR_CODE); car_put(0x1004, 0x37F2F00); car_put(0xFFC + 0x48, 0x37F2400);
   for (u32 i = 0; i < 4; i++) { car_put(0x600 + 40 * i + 16, 0x37F2FFC); car_put(0x600 + 40 * i + 24, 0x37F3100 + 256 * i); }

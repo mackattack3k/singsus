@@ -17,6 +17,12 @@ static int shift;                                      /* ms, from song_shift */
 static volatile int stop;                              /* another song has begun: what is being fetched is not wanted */
 
 /* ---- what plays. With the lock ---- */
+static int same_song(const playing *a, const playing *b)      /* by the first artist, as the car and the phone may not write several the same way */
+{
+  char x[TEXT_SIZE], y[TEXT_SIZE];
+  lyrics_plain(x, sizeof x, a->text[TEXT_ARTIST], 1); lyrics_plain(y, sizeof y, b->text[TEXT_ARTIST], 1);
+  return str_eq(a->text[TEXT_TITLE], b->text[TEXT_TITLE]) && str_eq(x, y);
+}
 static void now_playing(song *s, track *t)
 {
   static playing p[FROMS - FROM_CARPLAY];
@@ -29,7 +35,7 @@ static void now_playing(song *s, track *t)
     on[FROM_CARPLAY + i] = there[FROM_CARPLAY + i] && p[i].status == 1;
   }
   for (int i = FROM_CARPLAY; i < FROM_CAR; i++)
-    if (on[i] || (there[i] && str_eq(p[i - FROM_CARPLAY].text[TEXT_TITLE], p[FROM_CAR - FROM_CARPLAY].text[TEXT_TITLE]))) there[FROM_CAR] = on[FROM_CAR] = 0;
+    if (on[i] || (there[i] && same_song(&p[i - FROM_CARPLAY], &p[FROM_CAR - FROM_CARPLAY]))) there[FROM_CAR] = on[FROM_CAR] = 0;
   for (int i = 1; i < FROMS; i++) if (on[i]) { count++; one = i; }
   if (count == 1 || (count && !on[last])) last = one;
   if (!there[last]) { last = FROM_NOTHING; for (int i = 1; i < FROMS && !last; i++) if (there[i]) last = i; }

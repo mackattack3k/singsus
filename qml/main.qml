@@ -67,7 +67,7 @@ Item {
             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: plane.small ? 34 : 0; width: parent.width; text: plane.message; color: "#a9afbd"; font.pixelSize: plane.small ? 28 : 40; wrapMode: Text.Wrap; textFormat: Text.PlainText }
 
             Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 20; text: plane.time; color: "#8fd0ff"; font.pixelSize: plane.small ? 20 : 26 }
-            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 56; visible: !plane.small; text: plane.details; color: "#565c6b"; font.pixelSize: 18 }
+            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 56; visible: !plane.small; width: parent.width; wrapMode: Text.Wrap; text: plane.details; color: "#565c6b"; font.pixelSize: 18 }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 20

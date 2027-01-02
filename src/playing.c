@@ -123,7 +123,8 @@ int car_read(playing *p, read_fn rd, u32 now)
   static char song[3][TEXT_SIZE];
   u32 o[19], link[5], v[7];
   if (!at && !(at = car_find(rd, now))) return 0;
-  if (!rd(at, o, sizeof o) || !is_car(rd, o)) { at = 0; return 0; }
+  if (!rd(at, o, sizeof o)) { at = 0; return -1; }     /* the program may have ended: it is looked for again */
+  if (!is_car(rd, o)) { at = 0; return 0; }
   for (u32 i = 0, next = o[18]; i < 4; i++, next = link[1]) {      /* a list of its variables. Each points back at it */
     if (!rd(next, link, sizeof link) || !rd(link[4], v, sizeof v) || v[4] != at) return 0;
     if (!letters(rd, v[6], t[i]) || !letters(rd, v[6], again) || !str_eq(t[i], again)) return 0;

@@ -41,6 +41,8 @@ page.full.connect(lambda: asked.append("full")); page.back.connect(lambda: asked
 FULL, SMALL = dict(safeX=0, safeY=0, safeWidth=768, safeHeight=1024, freeY=0, small=0), dict(safeX=8, safeY=320, safeWidth=748, safeHeight=576, freeY=499, small=1)
 LONG = "And this is a line that goes on for longer than most of them do"
 put(**FULL, title="The Title", artist="The Artist", time="CarPlay  1:12 / 3:24", line0=LONG, line1=LONG, line2=LONG, line3=LONG)
+put(details="CarPlay: other software than IHU 3.2, 1234 updates of the time. Android Auto: other software than IHU 3.2. Car: other software than IHU 3.2")
+check("the whole status fits", [t for t in texts() if "Car: other" in t[0]][0][4] <= 744)
 check("the title and artist show", shows("The Title") and shows("The Artist"))
 tap(669, 58); check("Settings opens", shows("Size of the lyrics")); picture("settings")
 tap(570, 958); check("what is below it is not pressed", asked == [])
