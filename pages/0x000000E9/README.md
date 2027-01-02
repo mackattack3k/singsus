@@ -22,7 +22,7 @@
 
 - **No synced lyrics for this song**: it is not in LRCLIB, or only without times. Anyone can add lyrics to it
 - **The lyrics cannot be fetched**: the car has no internet, or LRCLIB does not answer. It tries again by itself
-- **Play a song over CarPlay**: Singsus sees no song. It can not see radio, Bluetooth or USB music
+- **Play a song in the car**: Singsus sees no song. What is not CarPlay or Android Auto needs both a title and an artist
 
 ## Good to know
 
@@ -30,6 +30,7 @@
 - The lyrics come from LRCLIB, a free and open library
 - LRCLIB is sent the title, artist, album and length of each song. Nothing about you or the car
 - **Android Auto** is in it too, but is not tried in a car yet. The car does not keep the time of the song there, so start it from the beginning
+- **Other apps, Bluetooth, USB and radio** may work too, if the car shows the title and the artist. This is not tried in a car yet. Start the song from the beginning here too
 
 > [!NOTE]
 > It is for the IHU 3.2, and tried in one car so far. On other software it says so and reads nothing.

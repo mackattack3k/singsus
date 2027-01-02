@@ -1,4 +1,4 @@
-/* playing.h - what the iPhone plays, as the unit's own NEventWatcher.exe keeps it. Plain C, runs on a Mac too. */
+/* playing.h - what plays, as the unit's own programs keep it. Plain C, runs on a Mac too. */
 #pragma once
 #include "util.h"
 #ifdef __cplusplus
@@ -42,6 +42,18 @@ typedef int (*read_fn)(u32 at, void *to, u32 n);       /* from the memory of NEv
 #define LETTERS_MOST 200                               /* of each text */
 int auto_known(read_fn rd);
 int auto_read(playing *p, read_fn rd, u32 now);        /* as playing_read */
+
+/* HMIManager.exe of the same software, also at 0x10000, draws the menus. Whatever has the car's sound, it keeps five texts for the driver display:
+ * source, artist, album, title, picture. They are variables of an object that is called DIM_SoundArea. No fixed place points at it, so it is looked for
+ * in the part of the memory where it is made when the unit starts. It begins with CAR_CODE, the table of its class, which no other object has. */
+#define CAR_CODE 0x203F5ACu
+#ifndef CAR_SUM
+#define CAR_SUM 0x8A303A4Eu
+#endif
+#define CAR_FROM 0x3000000u
+#define CAR_TO 0x4000000u
+int car_known(read_fn rd);
+int car_read(playing *p, read_fn rd, u32 now);         /* as auto_read. Only what has both a title and an artist is a song: a radio station is not */
 
 int playing_known(read_fn rd);                         /* WATCH_OK, WATCH_OTHER_BUILD or WATCH_NO_READ */
 int playing_read(playing *p, read_fn rd, u32 now);     /* 0: nothing new. Else bits: 1 texts, 2 status, 4 elapsed, 8 length; -1: could not be read */

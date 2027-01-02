@@ -4,7 +4,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-enum { FROM_NOTHING, FROM_CARPLAY, FROM_AUTO, FROMS };
+enum { FROM_NOTHING, FROM_CARPLAY, FROM_AUTO, FROM_CAR, FROMS };
 typedef struct {
   int from, counted;                                   /* counted: the source tells no time, it is counted since the title came */
   int on;                                              /* on: it is playing, not paused */
