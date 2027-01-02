@@ -343,6 +343,8 @@ else:
     Unit.playing = False; struct.pack_into("<I", Unit.state, 0x350, 2); go(300); t = props["time"]; go(3000)
     check("a pause holds the time, and it stays with CarPlay: " + t, props["time"] == t and "paused" in t)
     Car.song("CarPlay", "Någon", "Album", "Sång på svenska"); go(2500); check("the car has the song that is paused: it stays paused", props["time"] == t)
+    struct.pack_into("<I", Unit.state, 0x350, 0); go(300); check("but if it is stopped there, it plays from somewhere else", props["time"].startswith("Car  "))
+    struct.pack_into("<I", Unit.state, 0x350, 2); go(300)
     Car.song("CarPlay", "Någon & En till", "Album", "Sång på svenska"); go(300); check("also if the car has more artists", props["time"] == t)
     Car.song("USB", "En annan", "Album", "Sång på svenska"); go(300); check("the same title by another artist is another song", (props["artist"], props["time"][:3]) == ("En annan", "Car"))
     Car.song("FM-radio", "", "", "87.5 MHz"); go(300); check("a radio station is no song", props["title"] == "Sång på svenska")

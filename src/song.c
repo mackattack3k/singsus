@@ -35,7 +35,7 @@ static void now_playing(song *s, track *t)
     on[FROM_CARPLAY + i] = there[FROM_CARPLAY + i] && p[i].status == 1;
   }
   for (int i = FROM_CARPLAY; i < FROM_CAR; i++)
-    if (on[i] || (there[i] && same_song(&p[i - FROM_CARPLAY], &p[FROM_CAR - FROM_CARPLAY]))) there[FROM_CAR] = on[FROM_CAR] = 0;
+    if (on[i] || (there[i] && p[i - FROM_CARPLAY].status == 2 && same_song(&p[i - FROM_CARPLAY], &p[FROM_CAR - FROM_CARPLAY]))) there[FROM_CAR] = on[FROM_CAR] = 0;
   for (int i = 1; i < FROMS; i++) if (on[i]) { count++; one = i; }
   if (count == 1 || (count && !on[last])) last = one;
   if (!there[last]) { last = FROM_NOTHING; for (int i = 1; i < FROMS && !last; i++) if (there[i]) last = i; }
