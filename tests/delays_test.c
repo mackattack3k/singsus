@@ -8,14 +8,16 @@ static int bad;
 #define IS(a, b) do { long x = (long)(a), y = (long)(b); if (x != y) { printf("FAIL line %d: %s is %ld, not %ld\n", __LINE__, #a, x, y); bad = 1; } } while (0)
 static const char *name(int i) { static char t[20]; fmt(t, sizeof t, "Song %d", i); return t; }
 static int saved(const char *file, u32 size) { for (int i = 0; i < 200; i++, os_sleep(10)) { u32 n; u8 *p = os_load(file, &n); os_free(p); if (p && n == size) return 1; } return 0; }
+static int kept(int ms) { for (int i = 0; i < 200; i++, os_sleep(10)) { u32 n; int *p = (int *)os_load("delays.bin", &n), ok = p && n == 8 && p[1] == ms; os_free(p); if (ok) return 1; } return 0; }      /* the only one in the file */
 int main(int n, char **v)
 {
   (void)n;
   host_folders(".", v[1]);
   delays_load(); IS(delay_of("Sång", "Någon"), 0);                                                   /* no file yet */
-  delay_keep("Sång", "Någon", 1500); IS(delay_of("Sång", "Någon"), 1500);
+  delay_keep("Sång", "Någon", 1500); IS(delay_of("Sång", "Någon"), 1500); IS(kept(1500), 1);
   IS(delay_of("Sång", "En annan"), 0); IS(delay_of("Sån", "gNågon"), 0);                             /* the same letters, another song */
-  delay_keep("Sång", "Någon", -500); IS(delay_of("Sång", "Någon"), -500); IS(saved("delays.bin", 8), 1);
+  delay_keep("Sång", "Någon", -500); IS(delay_of("Sång", "Någon"), -500); IS(kept(-500), 1);
+  delays_load(); IS(delay_of("Sång", "Någon"), -500);
   delay_keep("Sång", "Någon", 0); IS(delay_of("Sång", "Någon"), 0); IS(saved("delays.bin", 0), 1);    /* back to none: forgotten */
   for (int i = 0; i < DELAYS_MOST; i++) delay_keep(name(i), "A", 500 + i);
   delay_keep(name(0), "A", 1000); delay_keep("New", "A", 2000);                                      /* full: 0 is new again, so 1 goes */
